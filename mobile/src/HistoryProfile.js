@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal, Pressable, Alert, Platform, TextInput, RefreshControl } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import { useTheme, makeStyles } from './theme';
+import { View, TouchableOpacity, StyleSheet, Modal, Pressable, Alert, TextInput } from 'react-native';
+import Svg, { Defs, RadialGradient, Stop, Rect, Path, Polyline, Circle, G as SvgG } from 'react-native-svg';
+import { G, F } from './theme';
 import { useApp } from './store';
-import { Loading, ErrorBox, ThemeToggle } from './ui';
+import { T, Icon, Eyebrow, Screen, TopBar as BaseTopBar, initials, SolidButton, OutlineButton } from './ui';
+import { Metrics } from './design/RouteExplorer';
 
 // ------------------------------------------------------------------ format
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -18,82 +18,79 @@ const fmtPace = (p) => (p > 0 ? `${Math.floor(p)}:${pad(Math.round((p % 1) * 60)
 const fmtKm = (km) => `${km.toFixed(2).replace('.', ',')} km`;
 const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const SERIF = Platform.select({ android: 'serif', ios: 'Georgia', default: undefined });
-const statusInfo = (c) => ({ finished: ['Selesai', c.ok], cancelled: ['Dibatalkan', c.cancelled], active: ['Aktif', c.accent], planned: ['Direncanakan', c.warn] });
+const STATUS = { finished: ['Selesai', '#EEF4E2', '#53703E'], cancelled: ['Dibatalkan', '#F2F1E6', '#9B9D6B'], active: ['Aktif', '#E6EFF4', '#5A85AC'], planned: ['Direncanakan', '#F7F4E8', '#A3966D'] };
 
 // ------------------------------------------------------------------ top bar
-export function TopBar({ showProfile = true }) {
-  const nav = useNavigation();
-  const { colors } = useTheme();
-  const s = useS();
-  const { activeTrip } = useApp();
-  const gpsOk = !!(activeTrip && activeTrip.lastKnownLocation());
-  return (
-    <View style={s.topbar}>
-      {nav.canGoBack() && <TouchableOpacity onPress={() => nav.goBack()} hitSlop={10} style={{ marginRight: 8 }}><Ionicons name="chevron-back" size={22} color={colors.text} /></TouchableOpacity>}
-      <View style={s.logo}><Ionicons name="triangle" size={12} color={colors.onAccent} /></View>
-      <Text style={s.brand}>Mount Tracker</Text>
-      <View style={{ flex: 1 }} />
-      <View style={s.gps}><View style={[s.dot, { backgroundColor: gpsOk ? colors.ok : colors.red }]} /><Text style={s.gpsT}>GPS</Text></View>
-      <View style={{ marginRight: showProfile ? 10 : 0 }}><ThemeToggle /></View>
-      {showProfile && <TouchableOpacity onPress={() => nav.navigate('Profile')} hitSlop={10}><Ionicons name="person-circle-outline" size={24} color={colors.text} /></TouchableOpacity>}
-    </View>
-  );
+export function TopBar({ title = 'Histori Gunung' }) {
+  return <BaseTopBar title={title} back />;
 }
 
+const Badge = ({ status }) => {
+  const [lbl, bg, fg] = STATUS[status] || STATUS.finished;
+  return <View style={[s.badge, { backgroundColor: bg }]}><T s={8} lh={12} c={fg}>{lbl}</T></View>;
+};
+
 // ------------------------------------------------------------------ track gunung
-// Menggambar jejak GPS sebagai garis (tanpa library peta), skala menyesuaikan area.
-export function TrackView({ trip, style }) {
-  const { colors } = useTheme();
-  const s = useS();
-  const [box, setBox] = useState({ w: 0, h: 0 });
+// Jejak GPS digambar dengan SVG di atas latar topografi (gaya sama dengan Peta Jalur).
+export function TrackView({ trip, height = 300 }) {
+  const [w, setW] = useState(0);
   const pts = trip.trackPoints();
   const geo = useMemo(() => {
-    if (pts.length < 2 || !box.w) return null;
-    const PAD = 28;
+    if (pts.length < 2 || !w) return null;
+    const PAD = 30;
     const k = Math.cos((pts[0].latitude * Math.PI) / 180);
     const xy = pts.map((p) => [p.longitude * k, -p.latitude]);
     const xs = xy.map((p) => p[0]);
     const ys = xy.map((p) => p[1]);
     const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const sc = Math.min((box.w - PAD * 2) / Math.max(maxX - minX, 1e-6), (box.h - PAD * 2) / Math.max(maxY - minY, 1e-6));
-    const ox = (box.w - (maxX - minX) * sc) / 2;
-    const oy = (box.h - (maxY - minY) * sc) / 2;
-    const P = xy.map(([x, y]) => [ox + (x - minX) * sc, oy + (y - minY) * sc]);
-    const segs = [];
-    for (let i = 1; i < P.length; i++) {
-      const [x1, y1] = P[i - 1];
-      const [x2, y2] = P[i];
-      const len = Math.hypot(x2 - x1, y2 - y1);
-      if (len < 0.5) continue;
-      segs.push({ i, len, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, ang: Math.atan2(y2 - y1, x2 - x1), t: i / (P.length - 1) });
-    }
-    return { P, segs };
-  }, [trip.id, pts.length, box.w, box.h]);
-
-  const segColor = (t) => (t < 0.5 ? colors.accent : t < 0.85 ? colors.warn : colors.red);
+    const sc = Math.min((w - PAD * 2) / Math.max(maxX - minX, 1e-6), (height - PAD * 2) / Math.max(maxY - minY, 1e-6));
+    const ox = (w - (maxX - minX) * sc) / 2;
+    const oy = (height - (maxY - minY) * sc) / 2;
+    return xy.map(([x, y]) => [ox + (x - minX) * sc, oy + (y - minY) * sc]);
+  }, [trip.id, pts.length, w, height]);
   const maxAlt = trip.maxAltitudeM();
+  const line = geo ? geo.map((p) => p.join(',')).join(' ') : '';
+  const end = geo ? geo[geo.length - 1] : null;
 
   return (
-    <View style={[s.track, style]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      {[0.25, 0.5, 0.75].map((f) => <View key={`h${f}`} style={[s.grid, { top: `${f * 100}%`, left: 0, right: 0, height: StyleSheet.hairlineWidth }]} />)}
-      {[0.25, 0.5, 0.75].map((f) => <View key={`v${f}`} style={[s.grid, { left: `${f * 100}%`, top: 0, bottom: 0, width: StyleSheet.hairlineWidth }]} />)}
-      {!geo && <View style={s.center}><Ionicons name="map-outline" size={30} color={colors.mute} /><Text style={s.mute}>{pts.length < 2 ? 'Track tidak tersedia untuk pendakian ini' : ''}</Text></View>}
-      {geo && geo.segs.map((g) => (
-        <View key={`g${g.i}`} style={[s.seg, { width: g.len + 6, height: 9, left: g.cx - (g.len + 6) / 2, top: g.cy - 4.5, backgroundColor: colors.accentSoft, transform: [{ rotate: `${g.ang}rad` }] }]} />
-      ))}
-      {geo && geo.segs.map((g) => (
-        <View key={`s${g.i}`} style={[s.seg, { width: g.len + 1.5, height: 3, left: g.cx - (g.len + 1.5) / 2, top: g.cy - 1.5, backgroundColor: segColor(g.t), transform: [{ rotate: `${g.ang}rad` }] }]} />
-      ))}
+    <View style={[s.track, { height }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && (
+        <Svg width={w} height={height} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <RadialGradient id="tv" cx="50%" cy="45%" r="60%">
+              <Stop offset="0" stopColor="#b6c59c" />
+              <Stop offset="1" stopColor="#e8eddc" />
+            </RadialGradient>
+          </Defs>
+          <Rect width={w} height={height} fill="url(#tv)" />
+          <SvgG fill="none" stroke="#94a77e" strokeWidth="1" opacity={0.3}>
+            {Array.from({ length: 9 }, (_, i) => (
+              <Path key={i} d={`M ${-40 + i * 12} ${height + 20} C ${w * 0.2} ${height * 0.55 - i * 9}, ${w * 0.55} ${height * 0.8 - i * 14}, ${w * 0.6} ${height * 0.3 - i * 6} S ${w * 0.85} ${-10 + i * 6}, ${w + 40} ${-30 + i * 14}`} />
+            ))}
+          </SvgG>
+          {geo && (
+            <>
+              <Polyline points={line} stroke="#fff" strokeWidth="8" strokeLinejoin="round" strokeLinecap="round" fill="none" />
+              <Polyline points={line} stroke="#355f3c" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" fill="none" />
+              <Circle cx={geo[0][0]} cy={geo[0][1]} r="9" fill="#fff" stroke="#44673c" strokeWidth="2" />
+              <Circle cx={geo[0][0]} cy={geo[0][1]} r="3" fill="#44673c" />
+              <Circle cx={end[0]} cy={end[1]} r="11" fill="#355f3c" stroke="#fff" strokeWidth="2" />
+            </>
+          )}
+        </Svg>
+      )}
+      {geo && <View style={[s.endTag, { left: Math.min(w - 54, Math.max(4, end[0] - 25)), top: Math.max(4, end[1] - 34) }]}><T f="semi" s={8} c="#344C2D">Akhir</T></View>}
+      {!geo && w > 0 && (
+        <View style={s.center}>
+          <Icon name="route" size={28} color="#8BA176" />
+          <T s={10} c={G.mute}>Track tidak tersedia untuk pendakian ini</T>
+        </View>
+      )}
       {geo && (
-        <>
-          <View style={[s.marker, { left: geo.P[0][0] - 8, top: geo.P[0][1] - 8, backgroundColor: colors.ok }]} />
-          <View style={{ position: 'absolute', left: geo.P[geo.P.length - 1][0] - 4, top: geo.P[geo.P.length - 1][1] - 22 }}><Ionicons name="flag" size={20} color={colors.red} /></View>
-          <View style={s.legend}>
-            <Text style={s.legendT}><Text style={{ color: colors.ok }}>● </Text>Start   <Text style={{ color: colors.red }}>⚑ </Text>Titik akhir</Text>
-            {maxAlt != null && <Text style={s.legendT}>Tertinggi {maxAlt.toLocaleString('id-ID')} mdpl · naik {trip.elevationGainM().toLocaleString('id-ID')} m</Text>}
-          </View>
-        </>
+        <View style={s.legend}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 12, height: 3, borderRadius: 5, backgroundColor: '#355F3C' }} /><T s={7} c="#8F9E80">Jejak GPS</T></View>
+          {maxAlt != null && <T s={7} c="#8F9E80">Tertinggi {maxAlt.toLocaleString('id-ID')} mdpl · naik {trip.elevationGainM().toLocaleString('id-ID')} m</T>}
+        </View>
       )}
     </View>
   );
@@ -103,48 +100,45 @@ export function TrackView({ trip, style }) {
 const PRESETS = [['7', '7 hari terakhir', 7], ['30', '30 hari terakhir', 30], ['90', '90 hari terakhir', 90], ['all', 'Semua riwayat', null]];
 
 function DateBox({ label, value, onChange }) {
-  const { colors } = useTheme();
-  const s = useS();
   return (
     <View style={s.dateBox}>
-      <Text style={s.dateLbl}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <TouchableOpacity onPress={() => onChange(addDays(value, -1))} hitSlop={8}><Ionicons name="chevron-back" size={16} color={colors.text} /></TouchableOpacity>
-        <Text style={s.dateVal}>{fmtShort(value)}</Text>
-        <TouchableOpacity onPress={() => onChange(addDays(value, 1))} hitSlop={8}><Ionicons name="chevron-forward" size={16} color={colors.text} /></TouchableOpacity>
+      <T s={9} lh={13.5} c="#829274">{label}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+        <TouchableOpacity onPress={() => onChange(addDays(value, -1))} hitSlop={8}><Icon name="back" size={14} color={G.fernDark} /></TouchableOpacity>
+        <T f="medium" s={11} c={G.text2}>{fmtShort(value)}</T>
+        <TouchableOpacity onPress={() => onChange(addDays(value, 1))} hitSlop={8}><Icon name="chevronRight" size={14} color={G.fernDark} /></TouchableOpacity>
       </View>
     </View>
   );
 }
 
 function DateSheet({ visible, value, onClose, onApply }) {
-  const { colors } = useTheme();
-  const s = useS();
   const today = dayStart(new Date());
   const [from, setFrom] = useState(value.from || addDays(today, -30));
   const [to, setTo] = useState(value.to || today);
   const applyCustom = () => {
     if (from > to) { Alert.alert('Rentang tidak valid', 'Tanggal "Dari" harus sebelum atau sama dengan "Sampai".'); return; }
-    onApply({ key: 'custom', label: `${fmtShort(from)} - ${fmtShort(to)}`, from, to });
+    onApply({ key: 'custom', label: `${fmtShort(from)} – ${fmtShort(to)}`, from, to });
   };
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} />
       <View style={s.sheet}>
         <View style={s.handle} />
-        <Text style={s.sheetTitle}>Pilih tanggal pendakian</Text>
+        <Eyebrow s={7} ls={1.1}>FILTER RIWAYAT</Eyebrow>
+        <T f="serif" s={24} lh={34} c={G.text2} style={{ marginTop: 4, marginBottom: 6 }}>Pilih tanggal pendakian</T>
         {PRESETS.map(([k, label, n]) => (
           <TouchableOpacity key={k} style={s.opt} onPress={() => onApply({ key: k, label, from: n ? addDays(today, -(n - 1)) : null, to: n ? today : null })}>
-            <Text style={s.optT}>{label}</Text>
-            {value.key === k && <Ionicons name="checkmark" size={18} color={colors.text} />}
+            <T s={12} c={G.text2}>{label}</T>
+            {value.key === k && <Icon name="check" size={16} color={G.fern} strokeWidth={2.2} />}
           </TouchableOpacity>
         ))}
-        <Text style={[s.optT, { marginTop: 14 }]}>Atur tanggal</Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
+        <T f="medium" s={11} c={G.fernDark} style={{ marginTop: 16 }}>Atur tanggal</T>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           <DateBox label="Dari" value={from} onChange={setFrom} />
           <DateBox label="Sampai" value={to} onChange={setTo} />
         </View>
-        <TouchableOpacity style={s.apply} onPress={applyCustom}><Text style={s.applyT}>Terapkan</Text></TouchableOpacity>
+        <SolidButton label="Terapkan" onPress={applyCustom} style={{ marginTop: 16 }} />
       </View>
     </Modal>
   );
@@ -152,12 +146,9 @@ function DateSheet({ visible, value, onClose, onApply }) {
 
 // ------------------------------------------------------------------ Riwayat (Histori Gunung)
 export function History({ navigation }) {
-  const { colors } = useTheme();
-  const s = useS();
-  const { trips, tripsState, loadTrips } = useApp();
+  const { trips } = useApp();
   const [range, setRange] = useState({ key: 'all', label: 'Tanggal', from: null, to: null });
   const [sheet, setSheet] = useState(false);
-  const STATUS = statusInfo(colors);
 
   const list = trips
     .filter((t) => t.status === 'finished' || t.status === 'cancelled')
@@ -169,243 +160,193 @@ export function History({ navigation }) {
     .sort((a, b) => b.startDate - a.startDate);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.screen }}>
-      <TopBar />
-      <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
-        <Text style={s.title}>Histori Gunung</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
-          <TouchableOpacity style={s.pill} onPress={() => setSheet(true)}>
-            <Ionicons name="calendar-outline" size={14} color={colors.sheetText} />
-            <Text style={s.pillT}>{range.key === 'all' ? 'Tanggal' : range.label}</Text>
+    <Screen title="Histori Gunung" back>
+      <Eyebrow s={6} ls={1.1}>JEJAK YANG SUDAH KAMU TEMPUH</Eyebrow>
+      <T f="serif" s={31} lh={34.1} ls={-0.5} c={G.text2} style={{ marginTop: 9 }}>Histori Gunung<T f="serif" s={31} c="#8BA56A">.</T></T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 8 }}>
+        <TouchableOpacity style={s.pill} onPress={() => setSheet(true)}>
+          <Icon name="calendar" size={13} color="#7E9367" />
+          <T s={9} lh={13.5} c="#7E9367">{range.key === 'all' ? 'Tanggal' : range.label}</T>
+        </TouchableOpacity>
+        {range.key !== 'all' && (
+          <TouchableOpacity onPress={() => setRange({ key: 'all', label: 'Tanggal', from: null, to: null })} hitSlop={8}>
+            <Icon name="close" size={16} color={G.mute} />
           </TouchableOpacity>
-          {range.key !== 'all' && (
-            <TouchableOpacity onPress={() => setRange({ key: 'all', label: 'Tanggal', from: null, to: null })} style={{ marginLeft: 8 }}>
-              <Ionicons name="close-circle" size={20} color={colors.mute} />
-            </TouchableOpacity>
-          )}
-        </View>
+        )}
       </View>
-      <ScrollView contentContainerStyle={{ paddingTop: 14, paddingBottom: 30 }}
-        refreshControl={<RefreshControl refreshing={tripsState.loading} onRefresh={loadTrips} tintColor={colors.accent} colors={[colors.accent]} />}>
-        {tripsState.loading && trips.length === 0 && <Loading text="Memuat riwayat..." />}
-        <View style={{ paddingHorizontal: 16 }}><ErrorBox message={tripsState.error} onRetry={loadTrips} /></View>
-        {!tripsState.loading && list.length === 0 && <Text style={[s.mute, { padding: 16 }]}>Tidak ada riwayat pendakian pada rentang ini.</Text>}
-        {list.map((t) => {
-          const [lbl, col] = STATUS[t.status];
-          return (
-            <TouchableOpacity key={t.id} style={s.item} activeOpacity={0.7} onPress={() => navigation.navigate('HistoryDetail', { tripId: t.id })}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={s.itemName}>{t.mountain.name}</Text>
-                <Text style={s.itemDate}>{fmtLong(t.startDate)}</Text>
+      <View style={s.list}>
+        {list.length === 0 && <T s={11} c={G.mute} style={{ padding: 16 }}>Tidak ada riwayat pendakian pada rentang ini.</T>}
+        {list.map((t, i) => (
+          <TouchableOpacity key={t.id} style={[s.item, i === list.length - 1 && { borderBottomWidth: 0 }]} activeOpacity={0.7} onPress={() => navigation.navigate('HistoryDetail', { tripId: t.id })}>
+            <View style={s.itemIcon}><Icon name="mountain" size={20} color="#78946B" /></View>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <T f="bold" s={13} c={G.text2}>{t.mountain.name}</T>
+                <T s={8} c="#A0AD90">{fmtLong(t.startDate)}</T>
               </View>
-              <Text style={s.itemSub}>{t.trailName} : {t.status === 'finished' ? `${fmtKm(t.distanceKm())} · ${fmtMin(t.durationMinutes())}` : 'tidak jadi berangkat'}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 }}>
-                <View style={[s.badge, { backgroundColor: col }]}><Text style={s.badgeT}>{lbl}</Text></View>
+              <T s={10} lh={15} c="#94A086" style={{ marginTop: 4 }}>
+                {t.trailName} · {t.status === 'finished' ? `${fmtKm(t.distanceKm())} · ${fmtMin(t.durationMinutes())}` : 'tidak jadi berangkat'}
+              </T>
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
+                <Badge status={t.status} />
+                {t.isSample && <View style={[s.badge, { backgroundColor: '#F2F4EE' }]}><T s={8} lh={12} c="#A0AD90">contoh</T></View>}
               </View>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </View>
       {sheet && <DateSheet visible value={range} onClose={() => setSheet(false)} onApply={(r) => { setRange(r); setSheet(false); }} />}
-    </View>
+    </Screen>
   );
 }
 
 // ------------------------------------------------------------------ Detail riwayat
 export function HistoryDetail({ route }) {
-  const { colors } = useTheme();
-  const s = useS();
   const { trips, user } = useApp();
-  const trip = trips.find((t) => t.id === route.params.tripId);
-  if (!trip) return <View style={{ flex: 1, backgroundColor: colors.screen }}><TopBar /><Text style={[s.mute, { padding: 16 }]}>Riwayat tidak ditemukan.</Text></View>;
-  const STATUS = statusInfo(colors);
+  const trip = trips.find((t) => String(t.id) === String(route.params.tripId));
+  if (!trip) return <Screen title="Histori Gunung" back><T s={11} c={G.mute}>Riwayat tidak ditemukan.</T></Screen>;
 
-  const stats = [
-    ['Jarak', fmtKm(trip.distanceKm())],
-    ['Pace Rata-rata', fmtPace(trip.paceMinPerKm())],
-    ['Waktu Bergerak', fmtHM(trip.movingMinutes())],
-    ['Waktu Berhenti', fmtMin(trip.stoppedMinutes())],
-  ];
   return (
-    <View style={{ flex: 1, backgroundColor: colors.screen }}>
-      <TopBar />
-      <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
-        <Text style={s.title}>{trip.mountain.name}</Text>
-        <Text style={s.mute}>{trip.trailName} · {trip.mountain.elevationMdpl.toLocaleString('id-ID')} mdpl</Text>
-      </View>
-      <TrackView trip={trip} style={{ flex: 1 }} />
+    <Screen title="Detail Pendakian" back contentStyle={{ paddingHorizontal: 16, paddingTop: 25 }}>
+      <Eyebrow s={6} ls={1.1}>{fmtLong(trip.startDate).toUpperCase()}</Eyebrow>
+      <T f="serif" s={31} lh={34.1} ls={-0.5} c={G.text2} style={{ marginTop: 9 }}>{trip.mountain.name}<T f="serif" s={31} c="#8BA56A">.</T></T>
+      <T s={10} lh={18} c="#8C9980" style={{ marginTop: 8 }}>{trip.trailName} · {trip.mountain.elevationMdpl.toLocaleString('id-ID')} mdpl</T>
+      <View style={{ marginTop: 16 }}><TrackView trip={trip} /></View>
       <View style={s.panel}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={s.avatar}><Ionicons name="person" size={26} color={colors.avatarIcon} /></View>
-          <View style={{ marginLeft: 12, flex: 1 }}>
-            <Text style={s.pName}>{user ? user.name : '-'}</Text>
-            <Text style={s.pDate}>{fmtShort(trip.startDate)} · {trip.groupSize} orang</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={s.avatar}><T f="semi" s={14} c={G.avatarText}>{initials(user ? user.name : 'P')}</T></View>
+          <View style={{ flex: 1 }}>
+            <T f="serif" s={20} lh={26} c={G.text2}>{user ? user.name : 'Pendaki'}</T>
+            <T s={10} lh={15} c="#8A9A79">{fmtShort(trip.startDate)} · {trip.groupSize} orang</T>
           </View>
-          <View style={[s.badge, { backgroundColor: STATUS[trip.status][1] }]}><Text style={s.badgeT}>{STATUS[trip.status][0]}</Text></View>
-        </View>
-        <View style={s.statGrid}>
-          {stats.map(([a, b]) => (
-            <View key={a} style={s.statCell}><Text style={s.statLbl}>{a}</Text><Text style={s.statVal}>{b}</Text></View>
-          ))}
+          <Badge status={trip.status} />
         </View>
       </View>
-    </View>
+      <Metrics items={[
+        { label: 'JARAK', value: fmtKm(trip.distanceKm()).replace(' km', ''), unit: 'km', note: `${trip.trackPoints().length} titik GPS` },
+        { label: 'PACE RATA-RATA', value: fmtPace(trip.paceMinPerKm()).replace(' /km', ''), unit: '/km', note: 'Saat bergerak' },
+        { label: 'WAKTU BERGERAK', value: fmtHM(trip.movingMinutes()), unit: 'jam', note: 'Kecepatan ≥ 0,5 km/h' },
+        { label: 'WAKTU BERHENTI', value: fmtMin(trip.stoppedMinutes()), big: 22, note: 'Istirahat & berhenti' },
+      ]} />
+    </Screen>
   );
 }
 
 // ------------------------------------------------------------------ Profile
-const THEME_OPTS = [['system', 'Ikuti sistem', 'phone-portrait-outline'], ['light', 'Terang', 'sunny-outline'], ['dark', 'Gelap', 'moon-outline']];
-
 export function Profile({ navigation }) {
-  const { colors, mode, setMode } = useTheme();
-  const s = useS();
-  const { user, trips, updateProfile, logout } = useApp();
+  const { user, trips, activeTrip, plannedTrip, updateProfile, logout } = useApp();
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(user ? user.displayName : '');
   const [email, setEmail] = useState(user ? user.email : '');
-  const [busy, setBusy] = useState(false);
-  if (!user) return <View style={{ flex: 1, backgroundColor: colors.screen }}><TopBar showProfile={false} /></View>;
+  const [saving, setSaving] = useState(false);
+  if (!user) return <Screen title="Profil" back><T s={11} c={G.mute}>Kamu belum masuk.</T></Screen>;
 
   const done = trips.filter((t) => t.status === 'finished');
   const totalKm = done.reduce((a, t) => a + t.distanceKm(), 0);
   const totalMin = done.reduce((a, t) => a + t.durationMinutes(), 0);
   const peaks = new Set(done.map((t) => t.mountain.id)).size;
-  const highest = done.reduce((m, t) => Math.max(m, t.mountain.elevationMdpl), 0);
   const contact = user.primaryContact();
+  const current = activeTrip || plannedTrip;
 
   const save = async () => {
-    setBusy(true);
-    try { await updateProfile({ displayName: name, email }); setEdit(false); } catch (e) { Alert.alert('Belum bisa disimpan', e.message); } finally { setBusy(false); }
+    setSaving(true);
+    try { await updateProfile({ displayName: name, email }); setEdit(false); } catch (e) { Alert.alert('Belum bisa disimpan', e.message); } finally { setSaving(false); }
   };
+  // Pindah ke Login dulu, baru hapus sesi (supaya layar Profil tidak dirender tanpa user).
   const out = () => Alert.alert('Keluar dari akun?', '', [
     { text: 'Batal', style: 'cancel' },
-    { text: 'Keluar', style: 'destructive', onPress: async () => { await logout(); navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); } },
+    { text: 'Keluar', style: 'destructive', onPress: () => { navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); setTimeout(() => logout(), 0); } },
   ]);
   const menu = [
-    ['time-outline', 'Histori Gunung', 'History'],
-    ['call-outline', 'Kontak Darurat', 'Contacts'],
-    ['book-outline', 'Panduan Pengguna', 'Guide'],
-    ['pulse-outline', 'Status Sistem', 'SystemStatus'],
-    ...(user.isAdmin ? [['flask-outline', 'Status Pengujian (admin)', 'TestStatus'], ['cloud-download-outline', 'Pembaruan Data (admin)', 'DataUpdate']] : []),
+    ['history', 'Histori Gunung', 'History'],
+    ['phone', 'Kontak Darurat', 'Contacts'],
+    ['help', 'Pusat Bantuan', 'Guide'],
+    ['pulse', 'Status Sistem', 'SystemStatus'],
+    ...(user.isAdmin ? [['flask', 'Status Pengujian (admin)', 'TestStatus'], ['cloud', 'Pembaruan Data (admin)', 'DataUpdate']] : []),
   ];
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.screen }}>
-      <TopBar showProfile={false} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Text style={s.title}>Profil</Text>
-        <View style={[s.panel, { borderRadius: 12, marginTop: 14, flex: 0 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View style={[s.avatar, { width: 64, height: 64, borderRadius: 32 }]}><Ionicons name="person" size={36} color={colors.avatarIcon} /></View>
-            <View style={{ marginLeft: 14, flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={[s.pName, { fontSize: 18 }]}>{user.name}</Text>
-                {user.isAdmin && <View style={[s.badge, { backgroundColor: colors.accent }]}><Text style={s.badgeT}>Admin</Text></View>}
-              </View>
-              <Text style={s.pDate}>@{user.username || '-'}</Text>
-              <Text style={s.pDate}>{user.email || 'Email belum diisi'}</Text>
-            </View>
-            <TouchableOpacity onPress={() => { setName(user.displayName); setEmail(user.email); setEdit(!edit); }} hitSlop={10}>
-              <Ionicons name={edit ? 'close' : 'create-outline'} size={22} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-          {edit && (
-            <View style={{ marginTop: 12 }}>
-              <Text style={s.statLbl}>Nama tampilan</Text>
-              <TextInput value={name} onChangeText={setName} placeholder={user.username} placeholderTextColor={colors.placeholder} style={s.input} />
-              <Text style={[s.statLbl, { marginTop: 8 }]}>Email</Text>
-              <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={s.input} />
-              <TouchableOpacity style={[s.apply, busy && { opacity: 0.6 }]} onPress={save} disabled={busy}><Text style={s.applyT}>{busy ? 'Menyimpan...' : 'Simpan Profil'}</Text></TouchableOpacity>
-            </View>
-          )}
-          <View style={s.statGrid}>
-            {[['Pendakian Selesai', done.length], ['Total Jarak', fmtKm(totalKm)], ['Total Waktu', fmtMin(totalMin)], ['Gunung Didaki', peaks]].map(([a, b]) => (
-              <View key={a} style={s.statCell}><Text style={s.statLbl}>{a}</Text><Text style={s.statVal}>{b}</Text></View>
-            ))}
-          </View>
-          {highest > 0 && <Text style={[s.pDate, { textAlign: 'center', marginTop: 4 }]}>Puncak tertinggi: {highest.toLocaleString('id-ID')} mdpl</Text>}
-        </View>
+    <Screen title="Profil" back>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <View style={s.bigAvatar}><T f="semi" s={18} c={G.avatarText}>{initials(user.name)}</T></View>
+        <TouchableOpacity onPress={() => { setName(user.displayName); setEmail(user.email); setEdit(!edit); }} style={s.editBtn} accessibilityLabel="Ubah profil">
+          <Icon name={edit ? 'close' : 'edit'} size={16} color="#82917B" />
+        </TouchableOpacity>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
+        <T f="serif" s={30} lh={45} c={G.text2}>{user.name}</T>
+        {user.isAdmin && <View style={[s.badge, { backgroundColor: '#EEF4E2' }]}><T s={8} lh={12} c="#53703E">Admin</T></View>}
+      </View>
+      <T s={12} lh={21.6} c="#8D9987">Pendaki Alam · @{user.username || '-'}</T>
+      <T s={12} lh={21.6} c="#8D9987">{user.email || 'Email belum diisi'}</T>
 
-        <View style={s.card}>
-          <Text style={s.mute}>Kontak darurat utama</Text>
-          <Text style={s.cardT}>{contact ? `${contact.name} · ${contact.phone}` : 'Belum ada kontak darurat'}</Text>
+      {edit && (
+        <View style={[s.card, { padding: 16 }]}>
+          <T s={9} lh={13.5} c="#829274">Nama tampilan</T>
+          <TextInput value={name} onChangeText={setName} placeholder={user.username} placeholderTextColor="#B3BCA8" style={s.input} />
+          <T s={9} lh={13.5} c="#829274" style={{ marginTop: 12 }}>Email</T>
+          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={s.input} />
+          <SolidButton label={saving ? 'Menyimpan...' : 'Simpan Profil'} onPress={saving ? undefined : save} style={{ marginTop: 14 }} />
         </View>
+      )}
 
-        <View style={s.card}>
-          <Text style={s.mute}>Tampilan</Text>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-            {THEME_OPTS.map(([k, label, icon]) => (
-              <TouchableOpacity key={k} onPress={() => setMode(k)} style={[s.themeOpt, mode === k && { backgroundColor: colors.accent, borderColor: colors.accent }]}>
-                <Ionicons name={icon} size={18} color={mode === k ? colors.onAccent : colors.text} />
-                <Text style={[s.themeT, mode === k && { color: colors.onAccent }]}>{label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+      <View style={s.notice}>
+        <Icon name="mountain" size={20} color={G.text2} />
+        <View style={{ flex: 1 }}>
+          <T f="bold" s={13} c={G.text2}>{activeTrip ? 'Pendakian aktif' : plannedTrip ? 'Pendakian direncanakan' : 'Belum ada pendakian'}</T>
+          <T s={12} lh={21.6} c="#7D8C73" style={{ marginTop: 7 }}>{current ? `Gunung ${current.trailName}` : 'Buat rencana dari Direktori Gunung.'}</T>
         </View>
+      </View>
 
-        <View style={[s.card, { paddingVertical: 4 }]}>
-          {menu.map(([ic, t, to], i) => (
-            <TouchableOpacity key={to} style={[s.menu, i === menu.length - 1 && { borderBottomWidth: 0 }]} onPress={() => navigation.navigate(to)}>
-              <Ionicons name={ic} size={20} color={colors.accent} />
-              <Text style={[s.cardT, { flex: 1, marginLeft: 12, marginTop: 0 }]}>{t}</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.mute} />
-            </TouchableOpacity>
-          ))}
-        </View>
+      <Metrics items={[
+        { label: 'PENDAKIAN SELESAI', value: String(done.length), unit: 'kali', note: 'Tercatat di riwayat' },
+        { label: 'TOTAL JARAK', value: fmtKm(totalKm).replace(' km', ''), unit: 'km', note: 'Dari jejak GPS' },
+        { label: 'TOTAL WAKTU', value: fmtMin(totalMin), big: 22, note: 'Mulai hingga selesai' },
+        { label: 'GUNUNG DIDAKI', value: String(peaks), unit: 'gunung', note: 'Puncak berbeda' },
+      ]} />
 
-        <TouchableOpacity style={[s.apply, { backgroundColor: colors.red, marginTop: 18 }]} onPress={out}><Text style={{ color: colors.onAccent, fontWeight: '700' }}>Keluar</Text></TouchableOpacity>
-      </ScrollView>
-    </View>
+      <View style={s.card}>
+        <T s={7} lh={10.5} ls={1} c="#8D9D7A">KONTAK DARURAT UTAMA</T>
+        <T f="medium" s={12} lh={18} c={G.text2} style={{ marginTop: 6 }}>{contact ? `${contact.name} · ${contact.phone}` : 'Belum ada kontak darurat'}</T>
+      </View>
+
+      <View style={[s.card, { paddingVertical: 4 }]}>
+        {menu.map(([ic, t, to], i) => (
+          <TouchableOpacity key={to} style={[s.menu, i === menu.length - 1 && { borderBottomWidth: 0 }]} onPress={() => navigation.navigate(to)}>
+            <View style={s.menuIcon}><Icon name={ic} size={17} color="#7C965C" /></View>
+            <T s={12} c={G.text2} style={{ flex: 1 }}>{t}</T>
+            <Icon name="chevronRight" size={16} color="#A0AD90" />
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <OutlineButton icon="logout" label="Keluar" onPress={out} color={G.clay} border={G.clayBorder} bg="transparent" style={{ marginTop: 18 }} />
+    </Screen>
   );
 }
 
-const useS = makeStyles((c) => ({
-  topbar: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.topbar, paddingHorizontal: 14, paddingTop: 44, paddingBottom: 10, gap: 8 },
-  logo: { width: 22, height: 22, borderRadius: 5, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
-  brand: { color: c.text, fontFamily: SERIF, fontWeight: '700', fontSize: 13 },
-  gps: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.pill, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, marginRight: 8 },
-  dot: { width: 7, height: 7, borderRadius: 4, marginRight: 5 },
-  gpsT: { color: c.textSoft, fontSize: 10, fontWeight: '700' },
-  title: { color: c.text, fontFamily: SERIF, fontSize: 26, fontWeight: '700' },
-  mute: { color: c.mute, fontSize: 12 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.sheet, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 7, alignSelf: 'flex-start' },
-  pillT: { color: c.sheetText, fontFamily: SERIF, fontSize: 12 },
-  item: { paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.divider },
-  itemName: { color: c.text, fontFamily: SERIF, fontSize: 17, fontWeight: '700' },
-  itemDate: { color: c.mute, fontSize: 11, fontFamily: SERIF },
-  itemSub: { color: c.mute, fontSize: 12, fontFamily: SERIF, marginTop: 4 },
-  badge: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 2, alignSelf: 'flex-start' },
-  badgeT: { color: c.onAccent, fontSize: 10, fontWeight: '700' },
-  backdrop: { flex: 1, backgroundColor: c.overlay },
-  sheet: { backgroundColor: c.sheet, paddingHorizontal: 18, paddingBottom: 30, paddingTop: 10, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: c.placeholder, alignSelf: 'center', marginBottom: 12 },
-  sheetTitle: { color: c.text, fontFamily: SERIF, fontSize: 18, fontWeight: '700', marginBottom: 6 },
-  opt: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 13 },
-  optT: { color: c.text, fontFamily: SERIF, fontWeight: '700', fontSize: 13 },
-  dateBox: { width: '47%', backgroundColor: c.sheetInput, borderRadius: 10, padding: 10 },
-  dateLbl: { color: c.sheetText, fontFamily: SERIF, fontSize: 12, marginBottom: 4 },
-  dateVal: { color: c.text, fontFamily: SERIF, fontWeight: '700', fontSize: 12 },
-  apply: { backgroundColor: c.btnLight, borderRadius: 10, padding: 13, alignItems: 'center', marginTop: 16 },
-  applyT: { color: c.btnLightText, fontWeight: '700' },
-  track: { backgroundColor: c.track, overflow: 'hidden', minHeight: 220 },
-  grid: { position: 'absolute', backgroundColor: c.trackGrid },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  seg: { position: 'absolute', borderRadius: 3 },
-  marker: { position: 'absolute', width: 16, height: 16, borderRadius: 8, borderWidth: 3, borderColor: c.onAccent },
-  legend: { position: 'absolute', left: 12, bottom: 10, backgroundColor: c.legendBg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
-  legendT: { color: c.textSoft, fontSize: 10 },
-  panel: { backgroundColor: c.sheet, padding: 16, paddingBottom: 28 },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.avatarBg, alignItems: 'center', justifyContent: 'center' },
-  pName: { color: c.text, fontFamily: SERIF, fontWeight: '700', fontSize: 15 },
-  pDate: { color: c.sheetText, fontFamily: SERIF, fontSize: 12, marginTop: 2 },
-  statGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 },
-  statCell: { width: '50%', alignItems: 'center', paddingVertical: 10 },
-  statLbl: { color: c.sheetText, fontFamily: SERIF, fontSize: 12, fontWeight: '700' },
-  statVal: { color: c.text, fontFamily: SERIF, fontSize: 18, fontWeight: '700', marginTop: 4 },
-  input: { backgroundColor: c.sheetInput, color: c.text, borderRadius: 8, padding: 10, marginTop: 4 },
-  card: { backgroundColor: c.card, borderRadius: 12, padding: 14, marginTop: 14 },
-  cardT: { color: c.text, fontWeight: '600', marginTop: 4 },
-  menu: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
-  themeOpt: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: c.border },
-  themeT: { color: c.text, fontSize: 11, fontWeight: '600' },
-}));
+const s = StyleSheet.create({
+  badge: { borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3, alignSelf: 'flex-start' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EEF3E5', borderWidth: 1, borderColor: '#DCE5CE', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 12 },
+  list: { marginTop: 16, backgroundColor: G.surface, borderWidth: 1, borderColor: G.border, borderRadius: 12, paddingHorizontal: 14 },
+  item: { flexDirection: 'row', gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#E6ECDE' },
+  itemIcon: { width: 36, height: 36, borderRadius: 9, backgroundColor: G.sageSoft, alignItems: 'center', justifyContent: 'center' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(16,38,30,0.35)' },
+  sheet: { backgroundColor: '#FCFDF9', paddingHorizontal: 20, paddingBottom: 34, paddingTop: 10, borderTopLeftRadius: 17, borderTopRightRadius: 17 },
+  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#D5DFC6', alignSelf: 'center', marginBottom: 14 },
+  opt: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#EDF1E5' },
+  dateBox: { flex: 1, backgroundColor: '#F8FAF4', borderWidth: 1, borderColor: '#DEE5D3', borderRadius: 6, padding: 10 },
+  track: { borderRadius: 12, overflow: 'hidden', backgroundColor: '#E3EAD6', borderWidth: 1, borderColor: '#D9E2CD' },
+  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  endTag: { position: 'absolute', backgroundColor: '#fff', borderRadius: 5, paddingHorizontal: 8, paddingVertical: 4 },
+  legend: { position: 'absolute', left: 12, bottom: 12, gap: 3, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: '#E1E7D9', borderRadius: 6, padding: 8 },
+  panel: { marginTop: 16, backgroundColor: G.sage, borderWidth: 1, borderColor: '#E0E7D4', borderRadius: 12, padding: 16 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: G.mint, borderWidth: 3, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
+  bigAvatar: { width: 55, height: 55, borderRadius: 28, marginTop: 10, backgroundColor: G.mint, borderWidth: 3, borderColor: 'rgba(255,255,255,0.19)', alignItems: 'center', justifyContent: 'center' },
+  editBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: '#DEE5D5', alignItems: 'center', justifyContent: 'center' },
+  input: { height: 45.5, backgroundColor: '#F8FAF4', borderWidth: 1, borderColor: '#DEE5D3', borderRadius: 6, paddingHorizontal: 12, marginTop: 7, fontFamily: F.regular, fontSize: 13, color: G.text },
+  notice: { flexDirection: 'row', gap: 15, backgroundColor: '#EFF4E9', borderRadius: 9, padding: 18, marginTop: 20 },
+  card: { backgroundColor: G.surface, borderWidth: 1, borderColor: G.border, borderRadius: 12, padding: 14, marginTop: 12 },
+  menu: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EDF1E5' },
+  menuIcon: { width: 30, height: 30, borderRadius: 8, backgroundColor: G.sageSoft, alignItems: 'center', justifyContent: 'center' },
+});

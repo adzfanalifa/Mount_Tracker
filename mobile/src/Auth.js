@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, Image, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
-import { useTheme, makeStyles } from './theme';
+import { useTheme, makeStyles, G, F } from './theme';
 import { useApp } from './store';
 import { GOOGLE } from './config';
-import { ThemeToggle } from './ui';
+import { ThemeToggle, Icon } from './ui';
 import { validateLogin, validateRegister, validateForgot, validateReset } from './validation';
+
+const LOGO = require('../assets/design/logo.png');
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -29,20 +31,40 @@ function AuthScreen({ title, fields, cta, onPress, validate, children, bottom, i
   return (
     <ScrollView style={{ backgroundColor: colors.auth }} contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
       <View style={s.themeBtn}><ThemeToggle /></View>
-      <View style={s.logo}><Ionicons name="triangle" size={44} color={colors.onAccent} /></View>
+      <View style={s.brand}>
+        <View style={s.logo}><Image source={LOGO} style={s.logoImg} /></View>
+        <View>
+          <Text style={s.brandName}>Mount Tracker</Text>
+          <Text style={s.brandSub}>YOUR SUMMIT COMPANION</Text>
+        </View>
+      </View>
+      <Text style={s.eyebrow}>SETIAP LANGKAH, LEBIH DEKAT</Text>
       <Text style={s.title}>{title}</Text>
       {note ? <Text style={s.note}>{note}</Text> : null}
-      {fields.map(([ph, secure, key, kb]) => (
-        <TextInput key={key} placeholder={ph} placeholderTextColor={colors.placeholder} secureTextEntry={!!secure} style={s.input} autoCapitalize="none"
-          keyboardType={kb || 'default'} editable={!busy}
-          value={vals[key] || ''} onChangeText={(v) => { setVals((o) => ({ ...o, [key]: v })); if (err) setErr(null); }} />
-      ))}
-      {err ? <Text style={s.err}>{err}</Text> : null}
-      {children}
-      <TouchableOpacity style={[s.btn, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
-        {busy ? <ActivityIndicator color={colors.btnLightText} /> : <Text style={s.btnT}>{cta}</Text>}
-      </TouchableOpacity>
+      <View style={s.card}>
+        {fields.map(([ph, secure, key, kb]) => (
+          <View key={key} style={{ marginBottom: 14 }}>
+            <Text style={s.label}>{ph}</Text>
+            <TextInput placeholder={ph} placeholderTextColor={colors.placeholder} secureTextEntry={!!secure} style={s.input} autoCapitalize="none"
+              keyboardType={kb || 'default'} editable={!busy}
+              value={vals[key] || ''} onChangeText={(v) => { setVals((o) => ({ ...o, [key]: v })); if (err) setErr(null); }} />
+          </View>
+        ))}
+        {err ? <View style={s.errBox}><Icon name="help" size={14} color={G.danger} /><Text style={s.err}>{err}</Text></View> : null}
+        {children}
+        <TouchableOpacity style={[s.btn, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
+          {busy ? <ActivityIndicator color={colors.btnLightText} /> : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={s.btnT}>{cta}</Text><Icon name="arrow" size={16} color="#fff" />
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
       {bottom}
+      <View style={s.footer}>
+        <Icon name="leaf" size={13} color={G.mute3} />
+        <Text style={s.footerT}>Take nothing but memories. Leave nothing but footprints.</Text>
+      </View>
     </ScrollView>
   );
 }
@@ -128,15 +150,17 @@ export const Login = ({ navigation: n }) => {
   const s = useS();
   const go = () => n.reset({ index: 0, routes: [{ name: 'Main' }] });
   return (
-    <AuthScreen title="Sign In" cta="Login" fields={[['Email/Username', false, 'identity', 'email-address'], ['Password', true, 'password']]}
+    <AuthScreen title="Masuk" cta="Masuk" fields={[['Email/Username', false, 'identity', 'email-address'], ['Password', true, 'password']]}
       validate={validateLogin} onPress={async (v) => { await login(v); go(); }}
       bottom={<View style={{ width: '100%', alignItems: 'center' }}>
         <Text style={s.or}>atau</Text>
         <GoogleButton onDone={go} />
-        <TouchableOpacity style={[s.btn, { marginTop: 40 }]} onPress={() => n.navigate('Register')}><Text style={s.btnT}>Create New Account</Text></TouchableOpacity>
+        <TouchableOpacity style={s.outline} onPress={() => n.navigate('Register')}>
+          <Text style={s.outlineT}>Buat Akun Baru</Text><Icon name="arrow" size={16} color={G.fernDark} />
+        </TouchableOpacity>
         <ServerBox />
       </View>}>
-      <Link t="Forgot Password?" onPress={() => n.navigate('Forgot')} />
+      <Link t="Lupa password?" onPress={() => n.navigate('Forgot')} />
     </AuthScreen>
   );
 };
@@ -144,17 +168,17 @@ export const Login = ({ navigation: n }) => {
 export const Register = ({ navigation: n }) => {
   const { register } = useApp();
   return (
-    <AuthScreen title="Sign Up" cta="Register" validate={validateRegister}
+    <AuthScreen title="Buat akun" cta="Daftar" validate={validateRegister}
       onPress={async (v) => { await register(v); n.reset({ index: 0, routes: [{ name: 'Main' }] }); }}
-      fields={[['Username', false, 'username'], ['Email', false, 'email', 'email-address'], ['Password', true, 'password'], ['Confirm Password', true, 'confirmPassword']]}
-      bottom={<Link t="Sudah punya akun? Sign In" onPress={() => n.navigate('Login')} style={{ alignSelf: 'center', marginTop: 14 }} />} />
+      fields={[['Username', false, 'username'], ['Email', false, 'email', 'email-address'], ['Password', true, 'password'], ['Ulangi password', true, 'confirmPassword']]}
+      bottom={<Link t="Sudah punya akun? Masuk" onPress={() => n.navigate('Login')} style={{ alignSelf: 'center', marginTop: 14 }} />} />
   );
 };
 
 export const Forgot = ({ navigation: n }) => {
   const { forgot } = useApp();
   return (
-    <AuthScreen title="Reset Your Password" cta="Continue" note="Masukkan username dan email akunmu. Kode reset 6 digit akan dikirim ke email."
+    <AuthScreen title="Atur ulang password" cta="Kirim Kode" note="Masukkan username dan email akunmu. Kode reset 6 digit akan dikirim ke email."
       fields={[['Username', false, 'username'], ['Email', false, 'email', 'email-address']]}
       validate={validateForgot}
       onPress={async (v) => {
@@ -169,9 +193,9 @@ export const Reset = ({ navigation: n, route }) => {
   const email = (route.params && route.params.email) || '';
   const debugCode = route.params && route.params.debugCode;
   return (
-    <AuthScreen title="Reset Your Password" cta="Confirm"
+    <AuthScreen title="Password baru" cta="Simpan"
       note={`Cek email ${email} lalu masukkan kodenya.${debugCode ? `\n(Mode debug server) Kode: ${debugCode}` : ''}`}
-      fields={[['Kode 6 digit', false, 'code', 'number-pad'], ['Create New Password', true, 'password'], ['Confirm Password', true, 'confirmPassword']]}
+      fields={[['Kode 6 digit', false, 'code', 'number-pad'], ['Password baru', true, 'password'], ['Ulangi password', true, 'confirmPassword']]}
       validate={(v) => (!/^\d{6}$/.test(String(v.code || '').trim()) ? 'Kode reset harus 6 digit angka' : validateReset(v))}
       onPress={async (v) => {
         await reset({ email, code: String(v.code).trim(), newPassword: v.password, confirmPassword: v.confirmPassword });
@@ -181,18 +205,30 @@ export const Reset = ({ navigation: n, route }) => {
 };
 
 const useS = makeStyles((c) => ({
-  wrap: { flexGrow: 1, alignItems: 'center', padding: 28, paddingTop: 90 },
+  wrap: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 70, paddingBottom: 40 },
   themeBtn: { position: 'absolute', top: 48, right: 24 },
-  logo: { width: 84, height: 84, borderRadius: 18, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
-  title: { color: c.text, marginVertical: 18, fontSize: 15 },
-  note: { color: c.textSoft, fontSize: 12, textAlign: 'center', marginTop: -8, marginBottom: 14 },
-  input: { width: '100%', backgroundColor: c.field, borderRadius: 8, padding: 12, marginBottom: 12, color: c.text },
-  err: { color: c.errorText, backgroundColor: c.errorBg, alignSelf: 'stretch', padding: 8, borderRadius: 6, marginBottom: 10, fontSize: 12 },
-  link: { color: c.accent, alignSelf: 'flex-start', marginBottom: 14, fontSize: 12 },
-  btn: { width: '100%', backgroundColor: c.btnLight, borderRadius: 8, padding: 12, alignItems: 'center', marginTop: 8, minHeight: 44, justifyContent: 'center' },
-  btnT: { fontWeight: '600', color: c.btnLightText },
-  or: { color: c.textSoft, fontSize: 12, marginTop: 16 },
-  gBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', backgroundColor: c.social, borderRadius: 8, padding: 11, marginTop: 10 },
-  gText: { color: c.socialIcon, fontWeight: '600' },
-  server: { color: c.mute, fontSize: 11 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  logo: { width: 39, height: 43, borderRadius: 11, backgroundColor: '#CFDFBB', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  logoImg: { width: 42, height: 42, resizeMode: 'contain' },
+  brandName: { fontFamily: F.serifBold, fontSize: 24, color: G.text },
+  brandSub: { fontFamily: F.medium, fontSize: 7, letterSpacing: 1.5, color: '#8CA587', marginTop: 3 },
+  eyebrow: { fontFamily: F.semi, fontSize: 8, letterSpacing: 1.4, color: G.eyebrow, marginTop: 44 },
+  title: { fontFamily: F.serif, fontSize: 32, lineHeight: 36, letterSpacing: -1, color: G.text, marginTop: 10 },
+  note: { fontFamily: F.regular, color: c.textSoft, fontSize: 11, lineHeight: 18, marginTop: 8 },
+  card: { marginTop: 24, backgroundColor: G.surface, borderWidth: 1, borderColor: G.border, borderRadius: 14, padding: 18 },
+  label: { fontFamily: F.regular, fontSize: 9, lineHeight: 13.5, color: '#829274', marginBottom: 7 },
+  input: { width: '100%', height: 45.5, backgroundColor: c.field, borderWidth: 1, borderColor: '#DEE5D3', borderRadius: 6, paddingHorizontal: 12, fontFamily: F.regular, fontSize: 13, color: c.text },
+  errBox: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.errorBg, borderRadius: 6, padding: 10, marginBottom: 12 },
+  err: { flex: 1, fontFamily: F.regular, color: c.errorText, fontSize: 10, lineHeight: 15 },
+  link: { fontFamily: F.regular, color: G.fernDark, textDecorationLine: 'underline', alignSelf: 'flex-start', marginBottom: 14, fontSize: 10 },
+  btn: { width: '100%', backgroundColor: c.btnLight, borderRadius: 7, height: 45.5, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  btnT: { fontFamily: F.medium, fontSize: 13, color: c.btnLightText },
+  outline: { width: '100%', height: 42.5, borderWidth: 1, borderColor: '#C7D5B6', backgroundColor: 'rgba(246,248,239,0.5)', borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 16 },
+  outlineT: { fontFamily: F.regular, fontSize: 11, color: G.fernDark },
+  or: { fontFamily: F.regular, color: c.textSoft, fontSize: 10, marginTop: 16, alignSelf: 'center' },
+  gBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 42.5, backgroundColor: '#fff', borderWidth: 1, borderColor: G.border, borderRadius: 7, marginTop: 10 },
+  gText: { fontFamily: F.medium, fontSize: 12, color: G.text },
+  server: { fontFamily: F.regular, color: c.mute, fontSize: 10 },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 32 },
+  footerT: { fontFamily: F.regular, fontSize: 7, lineHeight: 11.2, color: G.mute3 },
 }));
