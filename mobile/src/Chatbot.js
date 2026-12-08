@@ -6,10 +6,11 @@ import { G, F } from './theme';
 import { useApp } from './store';
 import { T, Icon, Eyebrow, TopBar } from './ui';
 import { progressOf } from './design/progress';
+import { api } from './api';
 
-// Asisten Pendakian (chat bot AI) — TAMPILAN SAJA.
-// Jawaban masih contoh dari fungsi askAssistant() di bawah. Nanti tinggal ganti isinya
-// dengan panggilan ke backend, misalnya: return api.chat({ message, history }).
+// Asisten Pendakian (chat bot AI).
+// Pesan dikirim ke backend (POST /chat). Backend yang memanggil AI (Gemini / OpenAI / Claude),
+// jadi API key tidak pernah ada di aplikasi. Jika AI belum diatur di server, dipakai jawaban contoh.
 
 // ------------------------------------------------------------------ ikon chat
 export function ChatIcon({ size = 22, color = '#fff' }) {
@@ -94,10 +95,56 @@ function demoReply(message, ctx) {
   };
 }
 
-// Nanti diganti dengan panggilan ke backend AI.
-async function askAssistant(message, ctx) {
-  await new Promise((r) => setTimeout(r, 900 + Math.random() * 600));
-  return demoReply(message, ctx);
+// Data aplikasi yang ikut dikirim supaya jawaban AI sesuai kondisi pendaki.
+function buildContext(ctx) {
+  const { mountain: m, trip, progress: p, health: h } = ctx;
+  const out = { name: ctx.name, time: new Date().toString().slice(0, 21) };
+  if (m) { out.mountain = m.name; out.elevation = m.elevationMdpl; }
+  if (trip) {
+    out.trail = trip.trailName;
+    out.tripStatus = trip.status === 'active' ? 'sedang mendaki' : 'direncanakan, belum mulai';
+    if (trip.status === 'active') { out.progress = `${p.pct}%`; out.nextCheckpoint = p.next; out.distanceLeft = p.left; }
+  } else {
+    out.tripStatus = 'belum ada rencana pendakian';
+  }
+  if (h) {
+    const parts = [];
+    if (h.bpm != null) parts.push(`detak ${h.bpm} bpm`);
+    if (h.spo2 != null) parts.push(`SpO2 ${h.spo2}%`);
+    if (h.temperatureC != null) parts.push(`suhu tubuh ${h.temperatureC}°C`);
+    if (h.steps != null) parts.push(`${h.steps} langkah`);
+    if (parts.length) out.health = parts.join(', ');
+  }
+  return out;
+}
+
+const CHAT_TIMEOUT_MS = 60000;
+
+// Kirim ke backend. Hasil: { text, action, mode: 'ai' | 'demo' }.
+async function askAssistant(message, ctx, history) {
+  if (!api.token) return { ...demoReply(message, ctx), mode: 'demo' };
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), CHAT_TIMEOUT_MS) : null;
+  let res;
+  try {
+    res = await fetch(`${api.baseUrl}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${api.token}` },
+      body: JSON.stringify({ message, history, context: buildContext(ctx) }),
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+  } catch (e) {
+    throw new Error(e && e.name === 'AbortError' ? 'AI terlalu lama menjawab' : 'tidak dapat terhubung ke server');
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  let json = null;
+  try { json = await res.json(); } catch (e) { /* bukan JSON */ }
+  // 404 = backend belum punya /chat, 503 = AI belum diatur di .env -> pakai jawaban contoh
+  if (res.status === 404 || res.status === 503) return { ...demoReply(message, ctx), mode: 'demo', note: json && json.message };
+  if (res.status === 401) throw new Error('sesi berakhir, silakan login ulang');
+  if (!json || !json.success) throw new Error((json && json.message) || `server membalas status ${res.status}`);
+  return { text: json.data.reply, action: json.data.action || null, mode: 'ai' };
 }
 
 // ------------------------------------------------------------------ komponen kecil
@@ -142,7 +189,7 @@ function Bubble({ msg, onAction }) {
     <View style={[c.row, { justifyContent: mine ? 'flex-end' : 'flex-start' }]}>
       {!mine && <BotAvatar />}
       <View style={{ maxWidth: '80%' }}>
-        <View style={[c.bubble, mine ? c.userBubble : c.botBubble]}>
+        <View style={[c.bubble, mine ? c.userBubble : c.botBubble, msg.error && c.errBubble]}>
           <T s={12} lh={19} c={mine ? '#fff' : G.text2}>{msg.text}</T>
           {msg.action && (
             <TouchableOpacity onPress={() => onAction(msg.action)} style={[c.action, msg.action.danger && { borderColor: G.clayBorder }]}>
@@ -160,13 +207,13 @@ function Bubble({ msg, onAction }) {
 // ------------------------------------------------------------------ layar
 export function Chatbot({ navigation }) {
   const insets = useSafeAreaInsets();
-  const { user, activeTrip, plannedTrip, mountains, findMountain, selectedMountainId } = useApp();
+  const { user, activeTrip, plannedTrip, mountains, findMountain, selectedMountainId, health } = useApp();
   const trip = activeTrip || plannedTrip;
   const mountain = (trip && trip.mountain)
     || (selectedMountainId && findMountain && findMountain(selectedMountainId))
     || mountains[0] || null;
   const name = String((user && user.name) || 'Pendaki').split(/\s+/)[0];
-  const ctx = { name, mountain, trip, progress: progressOf(trip) };
+  const ctx = { name, mountain, trip, progress: progressOf(trip), health: health && health.latest };
 
   const greeting = () => ({
     id: newId(), from: 'bot', at: new Date(),
@@ -175,6 +222,7 @@ export function Chatbot({ navigation }) {
   const [messages, setMessages] = useState(() => [greeting()]);
   const [text, setText] = useState('');
   const [typing, setTyping] = useState(false);
+  const [mode, setMode] = useState(null); // null = belum tahu, 'ai' | 'demo'
   const scrollRef = useRef(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
@@ -184,17 +232,20 @@ export function Chatbot({ navigation }) {
   const send = async (raw) => {
     const msg = String(raw != null ? raw : text).trim();
     if (!msg || typing) return;
+    // riwayat untuk AI: tanpa sapaan pembuka dan tanpa pesan error
+    const history = messages.slice(1).filter((m) => !m.error).map((m) => ({ role: m.from === 'user' ? 'user' : 'assistant', text: m.text }));
     setText('');
     setMessages((list) => [...list, { id: newId(), from: 'user', text: msg, at: new Date() }]);
     setTyping(true);
     scrollEnd();
     try {
-      const r = await askAssistant(msg, ctx);
+      const r = await askAssistant(msg, ctx, history);
       if (!alive.current) return;
+      setMode(r.mode);
       setMessages((list) => [...list, { id: newId(), from: 'bot', at: new Date(), text: r.text, action: r.action }]);
     } catch (e) {
       if (!alive.current) return;
-      setMessages((list) => [...list, { id: newId(), from: 'bot', at: new Date(), text: `Maaf, asisten sedang tidak bisa dihubungi (${e.message}). Coba lagi sebentar.` }]);
+      setMessages((list) => [...list, { id: newId(), from: 'bot', error: true, at: new Date(), text: `Maaf, asisten sedang tidak bisa dihubungi (${e.message}). Coba lagi sebentar.` }]);
     } finally {
       if (alive.current) { setTyping(false); scrollEnd(); }
     }
@@ -223,9 +274,11 @@ export function Chatbot({ navigation }) {
             <View style={{ flex: 1 }}>
               <Eyebrow s={7} ls={1.2}>ASISTEN AI · MOUNT TRACKER</Eyebrow>
               <T f="serif" s={22} lh={28} c={G.text2} style={{ marginTop: 3 }}>Teman ngobrol di jalur<T f="serif" s={22} c="#8BA56A">.</T></T>
-              <View style={c.demoPill}>
-                <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: G.gold }} />
-                <T s={8} lh={12} c={G.gold}>Mode demo · belum terhubung ke AI</T>
+              <View style={[c.demoPill, mode !== 'demo' && { backgroundColor: '#EEF4E2' }]}>
+                <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: mode === 'demo' ? G.gold : '#839F5F' }} />
+                <T s={8} lh={12} c={mode === 'demo' ? G.gold : '#5C763F'}>
+                  {mode === 'ai' ? 'Terhubung ke AI' : mode === 'demo' ? 'Mode demo · AI belum diatur di server' : 'Didukung AI'}
+                </T>
               </View>
             </View>
             {!onlyGreeting && (
@@ -297,6 +350,7 @@ const c = StyleSheet.create({
   bubble: { borderRadius: 16, paddingVertical: 10, paddingHorizontal: 13 },
   botBubble: { backgroundColor: G.surface, borderWidth: 1, borderColor: G.border, borderBottomLeftRadius: 4 },
   userBubble: { backgroundColor: G.primary, borderBottomRightRadius: 4 },
+  errBubble: { backgroundColor: '#FBF4F1', borderColor: '#E3C4B8' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: G.fern },
   action: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10, borderWidth: 1, borderColor: '#C7D5B6', backgroundColor: 'rgba(246,248,239,0.6)', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 },
   suggestWrap: { gap: 8, marginLeft: 38 },

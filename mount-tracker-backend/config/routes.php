@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController as A;
+use App\Controllers\ChatController as Chat;
 use App\Controllers\ContactController as C;
 use App\Controllers\HealthController as H;
 use App\Controllers\IssueController as I;
@@ -84,4 +85,7 @@ return function (Router $r): void {
     // Laporan kendala
     $r->get('/issues', [I::class, 'index'], $auth);
     $r->post('/issues', [I::class, 'store'], $auth);
+
+    // 9. Asisten Pendakian (chat bot AI)
+    $r->post('/chat', [Chat::class, 'send'], $auth);
 };
