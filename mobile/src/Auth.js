@@ -3,7 +3,7 @@ import { View, Text, Image, TextInput, TouchableOpacity, ScrollView, Alert, Acti
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
-import { useTheme, makeStyles, G, F } from './theme';
+import { useTheme, makeStyles, G, F, tc } from './theme';
 import { useApp } from './store';
 import { GOOGLE } from './config';
 import { ThemeToggle, Icon } from './ui';
@@ -55,7 +55,7 @@ function AuthScreen({ title, fields, cta, onPress, validate, children, bottom, i
         <TouchableOpacity style={[s.btn, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
           {busy ? <ActivityIndicator color={colors.btnLightText} /> : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={s.btnT}>{cta}</Text><Icon name="arrow" size={16} color="#fff" />
+              <Text style={s.btnT}>{cta}</Text><Icon name="arrow" size={16} color={tc('#fff')} />
             </View>
           )}
         </TouchableOpacity>
@@ -208,25 +208,25 @@ const useS = makeStyles((c) => ({
   wrap: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 70, paddingBottom: 40 },
   themeBtn: { position: 'absolute', top: 48, right: 24 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  logo: { width: 39, height: 43, borderRadius: 11, backgroundColor: '#CFDFBB', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 39, height: 43, borderRadius: 11, backgroundColor: tc('#CFDFBB'), overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   logoImg: { width: 42, height: 42, resizeMode: 'contain' },
   brandName: { fontFamily: F.serifBold, fontSize: 24, color: G.text },
-  brandSub: { fontFamily: F.medium, fontSize: 7, letterSpacing: 1.5, color: '#8CA587', marginTop: 3 },
+  brandSub: { fontFamily: F.medium, fontSize: 7, letterSpacing: 1.5, color: tc('#8CA587'), marginTop: 3 },
   eyebrow: { fontFamily: F.semi, fontSize: 8, letterSpacing: 1.4, color: G.eyebrow, marginTop: 44 },
   title: { fontFamily: F.serif, fontSize: 32, lineHeight: 36, letterSpacing: -1, color: G.text, marginTop: 10 },
   note: { fontFamily: F.regular, color: c.textSoft, fontSize: 11, lineHeight: 18, marginTop: 8 },
   card: { marginTop: 24, backgroundColor: G.surface, borderWidth: 1, borderColor: G.border, borderRadius: 14, padding: 18 },
-  label: { fontFamily: F.regular, fontSize: 9, lineHeight: 13.5, color: '#829274', marginBottom: 7 },
-  input: { width: '100%', height: 45.5, backgroundColor: c.field, borderWidth: 1, borderColor: '#DEE5D3', borderRadius: 6, paddingHorizontal: 12, fontFamily: F.regular, fontSize: 13, color: c.text },
+  label: { fontFamily: F.regular, fontSize: 9, lineHeight: 13.5, color: tc('#829274'), marginBottom: 7 },
+  input: { width: '100%', height: 45.5, backgroundColor: c.field, borderWidth: 1, borderColor: tc('#DEE5D3'), borderRadius: 6, paddingHorizontal: 12, fontFamily: F.regular, fontSize: 13, color: c.text },
   errBox: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.errorBg, borderRadius: 6, padding: 10, marginBottom: 12 },
   err: { flex: 1, fontFamily: F.regular, color: c.errorText, fontSize: 10, lineHeight: 15 },
   link: { fontFamily: F.regular, color: G.fernDark, textDecorationLine: 'underline', alignSelf: 'flex-start', marginBottom: 14, fontSize: 10 },
   btn: { width: '100%', backgroundColor: c.btnLight, borderRadius: 7, height: 45.5, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   btnT: { fontFamily: F.medium, fontSize: 13, color: c.btnLightText },
-  outline: { width: '100%', height: 42.5, borderWidth: 1, borderColor: '#C7D5B6', backgroundColor: 'rgba(246,248,239,0.5)', borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 16 },
+  outline: { width: '100%', height: 42.5, borderWidth: 1, borderColor: tc('#C7D5B6'), backgroundColor: tc('rgba(246,248,239,0.5)'), borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 16 },
   outlineT: { fontFamily: F.regular, fontSize: 11, color: G.fernDark },
   or: { fontFamily: F.regular, color: c.textSoft, fontSize: 10, marginTop: 16, alignSelf: 'center' },
-  gBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 42.5, backgroundColor: '#fff', borderWidth: 1, borderColor: G.border, borderRadius: 7, marginTop: 10 },
+  gBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 42.5, backgroundColor: tc('#fff'), borderWidth: 1, borderColor: G.border, borderRadius: 7, marginTop: 10 },
   gText: { fontFamily: F.medium, fontSize: 12, color: G.text },
   server: { fontFamily: F.regular, color: c.mute, fontSize: 10 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 32 },

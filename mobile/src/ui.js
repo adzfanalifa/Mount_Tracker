@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal, Pressable, RefreshControl } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
-import { G, F } from './theme';
+import { G, F, tc, themed, useTheme } from './theme';
 import { useApp } from './store';
 
 // ------------------------------------------------------------------ ikon (sama persis dengan desain)
@@ -46,6 +46,9 @@ const P = {
   lock: [['p', 'M6 11h12v9H6ZM8 11V8a4 4 0 0 1 8 0v3']],
   sos: [['c', 12, 12, 9], ['p', 'M12 7v6m0 4h.01']],
   download: [['p', 'M12 4v12m-5-5 5 5 5-5M5 20h14']],
+  sun: [['c', 12, 12, 4], ['p', 'M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4']],
+  moon: [['p', 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z']],
+  phoneDevice: [['p', 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm3 17h2']],
 };
 
 export function Icon({ name, size = 20, color = G.text, strokeWidth = 1.6 }) {
@@ -65,8 +68,15 @@ export const Eyebrow = ({ children, style, s = 8, ls = 1.4 }) => (
   <T f="semi" s={s} lh={s * 1.5} ls={ls} c={G.eyebrow} style={style}>{children}</T>
 );
 
-// Mode gelap tidak ada di desain Forest Green, jadi tombol tema disembunyikan.
-export const ThemeToggle = () => null;
+// Tombol ganti tema terang/gelap (ikon matahari/bulan di pojok kanan atas).
+export function ThemeToggle({ size = 19, color }) {
+  const { scheme, toggle } = useTheme();
+  return (
+    <TouchableOpacity onPress={toggle} hitSlop={10} accessibilityLabel="Ganti tema terang/gelap" style={{ width: 22, height: 22, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={scheme === 'dark' ? 'sun' : 'moon'} size={size} color={color || G.text} />
+    </TouchableOpacity>
+  );
+}
 
 export const initials = (name) => String(name || 'P').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
@@ -84,7 +94,7 @@ export function TopBar({ title = 'Ringkasan', back = false, onBell }) {
           </TouchableOpacity>
         )}
         <T s={11} lh={16.5} c={G.mute2}>Eksplorasi</T>
-        <T s={11} lh={16.5} c="#C4CBBD" style={{ paddingHorizontal: 16 }}>/</T>
+        <T s={11} lh={16.5} c={tc('#C4CBBD')} style={{ paddingHorizontal: 16 }}>/</T>
         <T s={11} lh={16.5} numberOfLines={1} style={{ flexShrink: 1 }}>{title}</T>
       </View>
       {onBell && (
@@ -93,6 +103,7 @@ export function TopBar({ title = 'Ringkasan', back = false, onBell }) {
           <View style={u.bellDot} />
         </TouchableOpacity>
       )}
+      <View style={{ marginRight: 16 }}><ThemeToggle /></View>
       <TouchableOpacity onPress={() => nav.navigate('Profile')} style={u.avatar} accessibilityLabel="Profil">
         <T f="semi" s={10} c={G.avatarText}>{initials(name)}</T>
       </TouchableOpacity>
@@ -123,10 +134,10 @@ export function PlannerTitle({ eyebrow, title, sub, badge }) {
     <View>
       <Eyebrow s={6} ls={1.1}>{eyebrow}</Eyebrow>
       <T f="serif" s={31} lh={34.1} ls={-0.5} c={G.text2} style={{ marginTop: 9, marginBottom: 10 }}>
-        {title}<T f="serif" s={31} c="#8BA56A">.</T>
+        {title}<T f="serif" s={31} c={tc('#8BA56A')}>.</T>
       </T>
-      {sub ? <T s={10} lh={18} c="#8C9980">{sub}</T> : null}
-      {badge ? <View style={u.badge}><T s={9} lh={13.5} c="#7E9367">{badge}</T></View> : null}
+      {sub ? <T s={10} lh={18} c={tc('#8C9980')}>{sub}</T> : null}
+      {badge ? <View style={u.badge}><T s={9} lh={13.5} c={tc('#7E9367')}>{badge}</T></View> : null}
     </View>
   );
 }
@@ -144,7 +155,7 @@ export function Sheet({ visible, onClose, children, scroll = true }) {
           <Body contentContainerStyle={{ paddingVertical: 25, paddingHorizontal: 24 }} style={!scroll && { paddingVertical: 25, paddingHorizontal: 24 }}>
             {children}
           </Body>
-          <TouchableOpacity onPress={onClose} style={u.close} accessibilityLabel="Tutup"><Icon name="close" size={20} color="#82917B" /></TouchableOpacity>
+          <TouchableOpacity onPress={onClose} style={u.close} accessibilityLabel="Tutup"><Icon name="close" size={20} color={tc('#82917B')} /></TouchableOpacity>
         </View>
       </View>
     </Modal>
@@ -152,7 +163,7 @@ export function Sheet({ visible, onClose, children, scroll = true }) {
 }
 
 // Tombol garis ala "Jeda Pendakian"
-export const OutlineButton = ({ icon, trailing, label, onPress, color = G.fernDark, border = '#C7D5B6', bg = 'rgba(246,248,239,0.5)', style }) => (
+export const OutlineButton = ({ icon, trailing, label, onPress, color = G.fernDark, border = tc('#C7D5B6'), bg = tc('rgba(246,248,239,0.5)'), style }) => (
   <TouchableOpacity onPress={onPress} style={[u.outline, { borderColor: border, backgroundColor: bg }, style]}>
     {icon ? <Icon name={icon} size={16} color={color} /> : null}
     <T s={11} lh={16.5} c={color}>{label}</T>
@@ -161,21 +172,21 @@ export const OutlineButton = ({ icon, trailing, label, onPress, color = G.fernDa
 );
 export const SolidButton = ({ label, onPress, bg = G.primary, style, icon }) => (
   <TouchableOpacity onPress={onPress} style={[u.solid, { backgroundColor: bg }, style]}>
-    <T f="medium" s={13} c="#fff">{label}</T>
-    {icon ? <Icon name={icon} size={16} color="#fff" /> : null}
+    <T f="medium" s={13} c={tc('#fff')}>{label}</T>
+    {icon ? <Icon name={icon} size={16} color={tc('#fff')} /> : null}
   </TouchableOpacity>
 );
 
-export const u = StyleSheet.create({
+export const u = themed(() => ({
   topbar: { height: 65 + 44, paddingTop: 44, paddingHorizontal: 20, backgroundColor: G.topbar, borderBottomWidth: 1, borderBottomColor: G.borderSoft, flexDirection: 'row', alignItems: 'center' },
-  bellDot: { position: 'absolute', top: -1, right: -1, width: 7, height: 7, borderRadius: 4, backgroundColor: '#9BAA7C', borderWidth: 1, borderColor: '#fff' },
-  avatar: { width: 33, height: 33, borderRadius: 17, backgroundColor: G.mint, borderWidth: 3, borderColor: 'rgba(255,255,255,0.19)', alignItems: 'center', justifyContent: 'center' },
-  badge: { alignSelf: 'flex-start', marginTop: 14, backgroundColor: '#EEF3E5', borderWidth: 1, borderColor: '#DCE5CE', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 12 },
+  bellDot: { position: 'absolute', top: -1, right: -1, width: 7, height: 7, borderRadius: 4, backgroundColor: tc('#9BAA7C'), borderWidth: 1, borderColor: tc('#fff') },
+  avatar: { width: 33, height: 33, borderRadius: 17, backgroundColor: G.mint, borderWidth: 3, borderColor: tc('rgba(255,255,255,0.19)'), alignItems: 'center', justifyContent: 'center' },
+  badge: { alignSelf: 'flex-start', marginTop: 14, backgroundColor: tc('#EEF3E5'), borderWidth: 1, borderColor: tc('#DCE5CE'), borderRadius: 20, paddingVertical: 10, paddingHorizontal: 12 },
   card: { backgroundColor: G.surface, borderWidth: 1, borderColor: G.border, borderRadius: 14 },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(16,38,30,0.35)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: tc('rgba(16,38,30,0.35)') },
   dialogWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 40 },
-  dialog: { maxHeight: '100%', backgroundColor: '#FCFDF9', borderRadius: 17, borderWidth: 1, borderColor: '#E0E7DC', shadowColor: '#0D312A', shadowOpacity: 0.21, shadowRadius: 50, shadowOffset: { width: 0, height: 25 }, elevation: 12 },
-  close: { position: 'absolute', right: 9, top: 9, zIndex: 2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: '#DEE5D5', alignItems: 'center', justifyContent: 'center', shadowColor: '#1B3A20', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  dialog: { maxHeight: '100%', backgroundColor: tc('#FCFDF9'), borderRadius: 17, borderWidth: 1, borderColor: tc('#E0E7DC'), shadowColor: tc('#0D312A'), shadowOpacity: 0.21, shadowRadius: 50, shadowOffset: { width: 0, height: 25 }, elevation: 12 },
+  close: { position: 'absolute', right: 9, top: 9, zIndex: 2, width: 32, height: 32, borderRadius: 16, backgroundColor: tc('#fff'), borderWidth: 1, borderColor: tc('#DEE5D5'), alignItems: 'center', justifyContent: 'center', shadowColor: tc('#1B3A20'), shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   outline: { height: 42.5, borderWidth: 1, borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   solid: { height: 45.5, borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-});
+}));

@@ -8,7 +8,7 @@ import { useSafeAreaInsets, SafeAreaProvider } from 'react-native-safe-area-cont
 import { useFonts } from 'expo-font';
 import * as DM from '@expo-google-fonts/dm-sans';
 import * as NT from '@expo-google-fonts/neuton';
-import { ThemeProvider, useTheme, G, F } from './src/theme';
+import { ThemeProvider, useTheme, G, F, tc, themed } from './src/theme';
 import { Login, Register, Forgot, Reset } from './src/Auth';
 import { Home, Maps, Health, Starterpack, Mount } from './src/Screens';
 import { AppProvider, useApp } from './src/store';
@@ -84,6 +84,8 @@ function Root() {
   const { colors, scheme } = useTheme();
   const { booting, user, sessionExpired, clearSessionExpired } = useApp();
   const shown = useRef(false);
+  // Saat tema berganti, navigasi digambar ulang (key={scheme}) dengan posisi layar yang sama.
+  const navState = useRef(undefined);
 
   // Token kedaluwarsa (401) -> kembali ke Login.
   useEffect(() => {
@@ -110,7 +112,7 @@ function Root() {
   });
 
   return (
-    <NavigationContainer ref={navRef} theme={navTheme}>
+    <NavigationContainer key={scheme} ref={navRef} theme={navTheme} initialState={navState.current} onStateChange={(st) => { navState.current = st; }}>
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.bg} />
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: G.bg } }} initialRouteName={user ? 'Main' : 'Login'}>
         <Stack.Screen name="Login" component={Login} />
@@ -147,10 +149,10 @@ export default function App() {
   );
 }
 
-const tb = StyleSheet.create({
-  bar: { flexDirection: 'row', backgroundColor: 'rgba(24,62,46,0.96)', paddingHorizontal: 8 },
+const tb = themed(() => ({
+  bar: { flexDirection: 'row', backgroundColor: tc('rgba(24,62,46,0.96)'), paddingHorizontal: 8 },
   item: { flex: 1, alignItems: 'center', paddingTop: 13, paddingHorizontal: 2, gap: 6 },
-  itemOn: { backgroundColor: 'rgba(255,255,255,0.05)', borderTopWidth: 2, borderTopColor: G.navLine, paddingTop: 11 },
+  itemOn: { backgroundColor: tc('rgba(255,255,255,0.05)'), borderTopWidth: 2, borderTopColor: G.navLine, paddingTop: 11 },
   icon: { width: 19, height: 19, resizeMode: 'contain' },
   label: { fontSize: 7, lineHeight: 10.5, maxWidth: 72 },
-});
+}));

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { C, G, F } from './theme';
+import { C, G, F, tc } from './theme';
 import { useApp } from './store';
 import { DIFFICULTY } from './data';
 import { runSelfTests, summarize, TEST_GROUPS } from './selftest';
@@ -88,7 +88,7 @@ export function Guide() {
           </Card>
         </TouchableOpacity>
       ))}
-      <Card style={{ borderColor: G.clayBorder, backgroundColor: '#F7F4E8' }}>
+      <Card style={{ borderColor: G.clayBorder, backgroundColor: tc('#F7F4E8') }}>
         <Text style={[x.b, { color: G.clay }]}>Nomor penting</Text>
         <Text style={[x.body, { marginTop: 4 }]}>Basarnas 115 · Ambulans 118/119 · Polisi 110</Text>
       </Card>
@@ -220,9 +220,9 @@ function DataUpdateInner() {
       </Card>
 
       <Field label="Alamat server backend" value={url} onChangeText={setUrl} keyboardType="url" placeholder="http://192.168.1.5:8000" />
-      <Btn t="Simpan Alamat" color="#555" onPress={saveUrl} style={{ marginTop: 10 }} />
+      <Btn t="Simpan Alamat" color={tc('#555')} onPress={saveUrl} style={{ marginTop: 10 }} />
       <Btn t={busy ? 'Memperbarui...' : 'Perbarui dari Server'} onPress={update} disabled={busy} style={{ marginTop: 10 }} />
-      {dataInfo.source === 'server' && <Btn t="Kembalikan Data Bawaan" color="#555" onPress={reset} disabled={busy} style={{ marginTop: 10 }} />}
+      {dataInfo.source === 'server' && <Btn t="Kembalikan Data Bawaan" color={tc('#555')} onPress={reset} disabled={busy} style={{ marginTop: 10 }} />}
       {activeTrip && <Text style={[x.mute, { marginTop: 8 }]}>Ada pendakian aktif. Pembaruan data tidak mengubah pendakian tersebut.</Text>}
 
       <Text style={[x.h2, { marginTop: 20 }]}>Prosedur pembaruan data</Text>

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, TouchableOpacity, StyleSheet, Modal, Pressable, Alert, TextInput } from 'react-native';
 import Svg, { Defs, RadialGradient, Stop, Rect, Path, Polyline, Circle, G as SvgG } from 'react-native-svg';
-import { G, F } from './theme';
+import { G, F, tc, themed, useTheme } from './theme';
 import { useApp } from './store';
 import { T, Icon, Eyebrow, Screen, TopBar as BaseTopBar, initials, SolidButton, OutlineButton } from './ui';
 import { Metrics } from './design/RouteExplorer';
@@ -18,7 +18,7 @@ const fmtPace = (p) => (p > 0 ? `${Math.floor(p)}:${pad(Math.round((p % 1) * 60)
 const fmtKm = (km) => `${km.toFixed(2).replace('.', ',')} km`;
 const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const STATUS = { finished: ['Selesai', '#EEF4E2', '#53703E'], cancelled: ['Dibatalkan', '#F2F1E6', '#9B9D6B'], active: ['Aktif', '#E6EFF4', '#5A85AC'], planned: ['Direncanakan', '#F7F4E8', '#A3966D'] };
+const STATUS = () => ({ finished: ['Selesai', tc('#EEF4E2'), tc('#53703E')], cancelled: ['Dibatalkan', tc('#F2F1E6'), tc('#9B9D6B')], active: ['Aktif', tc('#E6EFF4'), tc('#5A85AC')], planned: ['Direncanakan', tc('#F7F4E8'), tc('#A3966D')] });
 
 // ------------------------------------------------------------------ top bar
 export function TopBar({ title = 'Histori Gunung' }) {
@@ -26,7 +26,7 @@ export function TopBar({ title = 'Histori Gunung' }) {
 }
 
 const Badge = ({ status }) => {
-  const [lbl, bg, fg] = STATUS[status] || STATUS.finished;
+  const [lbl, bg, fg] = STATUS()[status] || STATUS().finished;
   return <View style={[s.badge, { backgroundColor: bg }]}><T s={8} lh={12} c={fg}>{lbl}</T></View>;
 };
 
@@ -58,38 +58,38 @@ export function TrackView({ trip, height = 300 }) {
         <Svg width={w} height={height} style={StyleSheet.absoluteFill}>
           <Defs>
             <RadialGradient id="tv" cx="50%" cy="45%" r="60%">
-              <Stop offset="0" stopColor="#b6c59c" />
-              <Stop offset="1" stopColor="#e8eddc" />
+              <Stop offset="0" stopColor={tc('#b6c59c')} />
+              <Stop offset="1" stopColor={tc('#e8eddc')} />
             </RadialGradient>
           </Defs>
           <Rect width={w} height={height} fill="url(#tv)" />
-          <SvgG fill="none" stroke="#94a77e" strokeWidth="1" opacity={0.3}>
+          <SvgG fill="none" stroke={tc('#94a77e')} strokeWidth="1" opacity={0.3}>
             {Array.from({ length: 9 }, (_, i) => (
               <Path key={i} d={`M ${-40 + i * 12} ${height + 20} C ${w * 0.2} ${height * 0.55 - i * 9}, ${w * 0.55} ${height * 0.8 - i * 14}, ${w * 0.6} ${height * 0.3 - i * 6} S ${w * 0.85} ${-10 + i * 6}, ${w + 40} ${-30 + i * 14}`} />
             ))}
           </SvgG>
           {geo && (
             <>
-              <Polyline points={line} stroke="#fff" strokeWidth="8" strokeLinejoin="round" strokeLinecap="round" fill="none" />
-              <Polyline points={line} stroke="#355f3c" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" fill="none" />
-              <Circle cx={geo[0][0]} cy={geo[0][1]} r="9" fill="#fff" stroke="#44673c" strokeWidth="2" />
-              <Circle cx={geo[0][0]} cy={geo[0][1]} r="3" fill="#44673c" />
-              <Circle cx={end[0]} cy={end[1]} r="11" fill="#355f3c" stroke="#fff" strokeWidth="2" />
+              <Polyline points={line} stroke={tc('#fff')} strokeWidth="8" strokeLinejoin="round" strokeLinecap="round" fill="none" />
+              <Polyline points={line} stroke={tc('#355f3c')} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" fill="none" />
+              <Circle cx={geo[0][0]} cy={geo[0][1]} r="9" fill={tc('#fff')} stroke={tc('#44673c')} strokeWidth="2" />
+              <Circle cx={geo[0][0]} cy={geo[0][1]} r="3" fill={tc('#44673c')} />
+              <Circle cx={end[0]} cy={end[1]} r="11" fill={tc('#355f3c')} stroke={tc('#fff')} strokeWidth="2" />
             </>
           )}
         </Svg>
       )}
-      {geo && <View style={[s.endTag, { left: Math.min(w - 54, Math.max(4, end[0] - 25)), top: Math.max(4, end[1] - 34) }]}><T f="semi" s={8} c="#344C2D">Akhir</T></View>}
+      {geo && <View style={[s.endTag, { left: Math.min(w - 54, Math.max(4, end[0] - 25)), top: Math.max(4, end[1] - 34) }]}><T f="semi" s={8} c={tc('#344C2D')}>Akhir</T></View>}
       {!geo && w > 0 && (
         <View style={s.center}>
-          <Icon name="route" size={28} color="#8BA176" />
+          <Icon name="route" size={28} color={tc('#8BA176')} />
           <T s={10} c={G.mute}>Track tidak tersedia untuk pendakian ini</T>
         </View>
       )}
       {geo && (
         <View style={s.legend}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 12, height: 3, borderRadius: 5, backgroundColor: '#355F3C' }} /><T s={7} c="#8F9E80">Jejak GPS</T></View>
-          {maxAlt != null && <T s={7} c="#8F9E80">Tertinggi {maxAlt.toLocaleString('id-ID')} mdpl · naik {trip.elevationGainM().toLocaleString('id-ID')} m</T>}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 12, height: 3, borderRadius: 5, backgroundColor: tc('#355F3C') }} /><T s={7} c={tc('#8F9E80')}>Jejak GPS</T></View>
+          {maxAlt != null && <T s={7} c={tc('#8F9E80')}>Tertinggi {maxAlt.toLocaleString('id-ID')} mdpl · naik {trip.elevationGainM().toLocaleString('id-ID')} m</T>}
         </View>
       )}
     </View>
@@ -102,7 +102,7 @@ const PRESETS = [['7', '7 hari terakhir', 7], ['30', '30 hari terakhir', 30], ['
 function DateBox({ label, value, onChange }) {
   return (
     <View style={s.dateBox}>
-      <T s={9} lh={13.5} c="#829274">{label}</T>
+      <T s={9} lh={13.5} c={tc('#829274')}>{label}</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
         <TouchableOpacity onPress={() => onChange(addDays(value, -1))} hitSlop={8}><Icon name="back" size={14} color={G.fernDark} /></TouchableOpacity>
         <T f="medium" s={11} c={G.text2}>{fmtShort(value)}</T>
@@ -162,11 +162,11 @@ export function History({ navigation }) {
   return (
     <Screen title="Histori Gunung" back>
       <Eyebrow s={6} ls={1.1}>JEJAK YANG SUDAH KAMU TEMPUH</Eyebrow>
-      <T f="serif" s={31} lh={34.1} ls={-0.5} c={G.text2} style={{ marginTop: 9 }}>Histori Gunung<T f="serif" s={31} c="#8BA56A">.</T></T>
+      <T f="serif" s={31} lh={34.1} ls={-0.5} c={G.text2} style={{ marginTop: 9 }}>Histori Gunung<T f="serif" s={31} c={tc('#8BA56A')}>.</T></T>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 8 }}>
         <TouchableOpacity style={s.pill} onPress={() => setSheet(true)}>
-          <Icon name="calendar" size={13} color="#7E9367" />
-          <T s={9} lh={13.5} c="#7E9367">{range.key === 'all' ? 'Tanggal' : range.label}</T>
+          <Icon name="calendar" size={13} color={tc('#7E9367')} />
+          <T s={9} lh={13.5} c={tc('#7E9367')}>{range.key === 'all' ? 'Tanggal' : range.label}</T>
         </TouchableOpacity>
         {range.key !== 'all' && (
           <TouchableOpacity onPress={() => setRange({ key: 'all', label: 'Tanggal', from: null, to: null })} hitSlop={8}>
@@ -178,18 +178,18 @@ export function History({ navigation }) {
         {list.length === 0 && <T s={11} c={G.mute} style={{ padding: 16 }}>Tidak ada riwayat pendakian pada rentang ini.</T>}
         {list.map((t, i) => (
           <TouchableOpacity key={t.id} style={[s.item, i === list.length - 1 && { borderBottomWidth: 0 }]} activeOpacity={0.7} onPress={() => navigation.navigate('HistoryDetail', { tripId: t.id })}>
-            <View style={s.itemIcon}><Icon name="mountain" size={20} color="#78946B" /></View>
+            <View style={s.itemIcon}><Icon name="mountain" size={20} color={tc('#78946B')} /></View>
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <T f="bold" s={13} c={G.text2}>{t.mountain.name}</T>
-                <T s={8} c="#A0AD90">{fmtLong(t.startDate)}</T>
+                <T s={8} c={tc('#A0AD90')}>{fmtLong(t.startDate)}</T>
               </View>
-              <T s={10} lh={15} c="#94A086" style={{ marginTop: 4 }}>
+              <T s={10} lh={15} c={tc('#94A086')} style={{ marginTop: 4 }}>
                 {t.trailName} · {t.status === 'finished' ? `${fmtKm(t.distanceKm())} · ${fmtMin(t.durationMinutes())}` : 'tidak jadi berangkat'}
               </T>
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
                 <Badge status={t.status} />
-                {t.isSample && <View style={[s.badge, { backgroundColor: '#F2F4EE' }]}><T s={8} lh={12} c="#A0AD90">contoh</T></View>}
+                {t.isSample && <View style={[s.badge, { backgroundColor: tc('#F2F4EE') }]}><T s={8} lh={12} c={tc('#A0AD90')}>contoh</T></View>}
               </View>
             </View>
           </TouchableOpacity>
@@ -209,15 +209,15 @@ export function HistoryDetail({ route }) {
   return (
     <Screen title="Detail Pendakian" back contentStyle={{ paddingHorizontal: 16, paddingTop: 25 }}>
       <Eyebrow s={6} ls={1.1}>{fmtLong(trip.startDate).toUpperCase()}</Eyebrow>
-      <T f="serif" s={31} lh={34.1} ls={-0.5} c={G.text2} style={{ marginTop: 9 }}>{trip.mountain.name}<T f="serif" s={31} c="#8BA56A">.</T></T>
-      <T s={10} lh={18} c="#8C9980" style={{ marginTop: 8 }}>{trip.trailName} · {trip.mountain.elevationMdpl.toLocaleString('id-ID')} mdpl</T>
+      <T f="serif" s={31} lh={34.1} ls={-0.5} c={G.text2} style={{ marginTop: 9 }}>{trip.mountain.name}<T f="serif" s={31} c={tc('#8BA56A')}>.</T></T>
+      <T s={10} lh={18} c={tc('#8C9980')} style={{ marginTop: 8 }}>{trip.trailName} · {trip.mountain.elevationMdpl.toLocaleString('id-ID')} mdpl</T>
       <View style={{ marginTop: 16 }}><TrackView trip={trip} /></View>
       <View style={s.panel}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={s.avatar}><T f="semi" s={14} c={G.avatarText}>{initials(user ? user.name : 'P')}</T></View>
           <View style={{ flex: 1 }}>
             <T f="serif" s={20} lh={26} c={G.text2}>{user ? user.name : 'Pendaki'}</T>
-            <T s={10} lh={15} c="#8A9A79">{fmtShort(trip.startDate)} · {trip.groupSize} orang</T>
+            <T s={10} lh={15} c={tc('#8A9A79')}>{fmtShort(trip.startDate)} · {trip.groupSize} orang</T>
           </View>
           <Badge status={trip.status} />
         </View>
@@ -235,6 +235,7 @@ export function HistoryDetail({ route }) {
 // ------------------------------------------------------------------ Profile
 export function Profile({ navigation }) {
   const { user, trips, activeTrip, plannedTrip, updateProfile, logout } = useApp();
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(user ? user.displayName : '');
   const [email, setEmail] = useState(user ? user.email : '');
@@ -270,21 +271,21 @@ export function Profile({ navigation }) {
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <View style={s.bigAvatar}><T f="semi" s={18} c={G.avatarText}>{initials(user.name)}</T></View>
         <TouchableOpacity onPress={() => { setName(user.displayName); setEmail(user.email); setEdit(!edit); }} style={s.editBtn} accessibilityLabel="Ubah profil">
-          <Icon name={edit ? 'close' : 'edit'} size={16} color="#82917B" />
+          <Icon name={edit ? 'close' : 'edit'} size={16} color={tc('#82917B')} />
         </TouchableOpacity>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
         <T f="serif" s={30} lh={45} c={G.text2}>{user.name}</T>
-        {user.isAdmin && <View style={[s.badge, { backgroundColor: '#EEF4E2' }]}><T s={8} lh={12} c="#53703E">Admin</T></View>}
+        {user.isAdmin && <View style={[s.badge, { backgroundColor: tc('#EEF4E2') }]}><T s={8} lh={12} c={tc('#53703E')}>Admin</T></View>}
       </View>
-      <T s={12} lh={21.6} c="#8D9987">Pendaki Alam · @{user.username || '-'}</T>
-      <T s={12} lh={21.6} c="#8D9987">{user.email || 'Email belum diisi'}</T>
+      <T s={12} lh={21.6} c={tc('#8D9987')}>Pendaki Alam · @{user.username || '-'}</T>
+      <T s={12} lh={21.6} c={tc('#8D9987')}>{user.email || 'Email belum diisi'}</T>
 
       {edit && (
         <View style={[s.card, { padding: 16 }]}>
-          <T s={9} lh={13.5} c="#829274">Nama tampilan</T>
-          <TextInput value={name} onChangeText={setName} placeholder={user.username} placeholderTextColor="#B3BCA8" style={s.input} />
-          <T s={9} lh={13.5} c="#829274" style={{ marginTop: 12 }}>Email</T>
+          <T s={9} lh={13.5} c={tc('#829274')}>Nama tampilan</T>
+          <TextInput value={name} onChangeText={setName} placeholder={user.username} placeholderTextColor={tc('#B3BCA8')} style={s.input} />
+          <T s={9} lh={13.5} c={tc('#829274')} style={{ marginTop: 12 }}>Email</T>
           <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={s.input} />
           <SolidButton label={saving ? 'Menyimpan...' : 'Simpan Profil'} onPress={saving ? undefined : save} style={{ marginTop: 14 }} />
         </View>
@@ -294,7 +295,7 @@ export function Profile({ navigation }) {
         <Icon name="mountain" size={20} color={G.text2} />
         <View style={{ flex: 1 }}>
           <T f="bold" s={13} c={G.text2}>{activeTrip ? 'Pendakian aktif' : plannedTrip ? 'Pendakian direncanakan' : 'Belum ada pendakian'}</T>
-          <T s={12} lh={21.6} c="#7D8C73" style={{ marginTop: 7 }}>{current ? `Gunung ${current.trailName}` : 'Buat rencana dari Direktori Gunung.'}</T>
+          <T s={12} lh={21.6} c={tc('#7D8C73')} style={{ marginTop: 7 }}>{current ? `Gunung ${current.trailName}` : 'Buat rencana dari Direktori Gunung.'}</T>
         </View>
       </View>
 
@@ -306,16 +307,32 @@ export function Profile({ navigation }) {
       ]} />
 
       <View style={s.card}>
-        <T s={7} lh={10.5} ls={1} c="#8D9D7A">KONTAK DARURAT UTAMA</T>
+        <T s={7} lh={10.5} ls={1} c={tc('#8D9D7A')}>KONTAK DARURAT UTAMA</T>
         <T f="medium" s={12} lh={18} c={G.text2} style={{ marginTop: 6 }}>{contact ? `${contact.name} · ${contact.phone}` : 'Belum ada kontak darurat'}</T>
+      </View>
+
+      <View style={s.card}>
+        <T s={7} lh={10.5} ls={1} c={tc('#8D9D7A')}>TAMPILAN</T>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          {[['system', 'Ikuti sistem', 'phoneDevice'], ['light', 'Terang', 'sun'], ['dark', 'Gelap', 'moon']].map(([k, label, ic]) => {
+            const on = themeMode === k;
+            return (
+              <TouchableOpacity key={k} onPress={() => setThemeMode(k)} accessibilityState={{ selected: on }}
+                style={[s.themeOpt, on && { backgroundColor: G.primary, borderColor: G.primary }]}>
+                <Icon name={ic} size={16} color={on ? tc('#FFFFFF') : G.text2} />
+                <T s={10} c={on ? tc('#FFFFFF') : G.text2}>{label}</T>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       <View style={[s.card, { paddingVertical: 4 }]}>
         {menu.map(([ic, t, to], i) => (
           <TouchableOpacity key={to} style={[s.menu, i === menu.length - 1 && { borderBottomWidth: 0 }]} onPress={() => navigation.navigate(to)}>
-            <View style={s.menuIcon}><Icon name={ic} size={17} color="#7C965C" /></View>
+            <View style={s.menuIcon}><Icon name={ic} size={17} color={tc('#7C965C')} /></View>
             <T s={12} c={G.text2} style={{ flex: 1 }}>{t}</T>
-            <Icon name="chevronRight" size={16} color="#A0AD90" />
+            <Icon name="chevronRight" size={16} color={tc('#A0AD90')} />
           </TouchableOpacity>
         ))}
       </View>
@@ -325,28 +342,29 @@ export function Profile({ navigation }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
+  themeOpt: { flex: 1, alignItems: 'center', gap: 5, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: G.border },
   badge: { borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3, alignSelf: 'flex-start' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EEF3E5', borderWidth: 1, borderColor: '#DCE5CE', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 12 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: tc('#EEF3E5'), borderWidth: 1, borderColor: tc('#DCE5CE'), borderRadius: 20, paddingVertical: 10, paddingHorizontal: 12 },
   list: { marginTop: 16, backgroundColor: G.surface, borderWidth: 1, borderColor: G.border, borderRadius: 12, paddingHorizontal: 14 },
-  item: { flexDirection: 'row', gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#E6ECDE' },
+  item: { flexDirection: 'row', gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: tc('#E6ECDE') },
   itemIcon: { width: 36, height: 36, borderRadius: 9, backgroundColor: G.sageSoft, alignItems: 'center', justifyContent: 'center' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,38,30,0.35)' },
-  sheet: { backgroundColor: '#FCFDF9', paddingHorizontal: 20, paddingBottom: 34, paddingTop: 10, borderTopLeftRadius: 17, borderTopRightRadius: 17 },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#D5DFC6', alignSelf: 'center', marginBottom: 14 },
-  opt: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#EDF1E5' },
-  dateBox: { flex: 1, backgroundColor: '#F8FAF4', borderWidth: 1, borderColor: '#DEE5D3', borderRadius: 6, padding: 10 },
-  track: { borderRadius: 12, overflow: 'hidden', backgroundColor: '#E3EAD6', borderWidth: 1, borderColor: '#D9E2CD' },
+  backdrop: { flex: 1, backgroundColor: tc('rgba(16,38,30,0.35)') },
+  sheet: { backgroundColor: tc('#FCFDF9'), paddingHorizontal: 20, paddingBottom: 34, paddingTop: 10, borderTopLeftRadius: 17, borderTopRightRadius: 17 },
+  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: tc('#D5DFC6'), alignSelf: 'center', marginBottom: 14 },
+  opt: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: tc('#EDF1E5') },
+  dateBox: { flex: 1, backgroundColor: tc('#F8FAF4'), borderWidth: 1, borderColor: tc('#DEE5D3'), borderRadius: 6, padding: 10 },
+  track: { borderRadius: 12, overflow: 'hidden', backgroundColor: tc('#E3EAD6'), borderWidth: 1, borderColor: tc('#D9E2CD') },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  endTag: { position: 'absolute', backgroundColor: '#fff', borderRadius: 5, paddingHorizontal: 8, paddingVertical: 4 },
-  legend: { position: 'absolute', left: 12, bottom: 12, gap: 3, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: '#E1E7D9', borderRadius: 6, padding: 8 },
-  panel: { marginTop: 16, backgroundColor: G.sage, borderWidth: 1, borderColor: '#E0E7D4', borderRadius: 12, padding: 16 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: G.mint, borderWidth: 3, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
-  bigAvatar: { width: 55, height: 55, borderRadius: 28, marginTop: 10, backgroundColor: G.mint, borderWidth: 3, borderColor: 'rgba(255,255,255,0.19)', alignItems: 'center', justifyContent: 'center' },
-  editBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: '#DEE5D5', alignItems: 'center', justifyContent: 'center' },
-  input: { height: 45.5, backgroundColor: '#F8FAF4', borderWidth: 1, borderColor: '#DEE5D3', borderRadius: 6, paddingHorizontal: 12, marginTop: 7, fontFamily: F.regular, fontSize: 13, color: G.text },
-  notice: { flexDirection: 'row', gap: 15, backgroundColor: '#EFF4E9', borderRadius: 9, padding: 18, marginTop: 20 },
+  endTag: { position: 'absolute', backgroundColor: tc('#fff'), borderRadius: 5, paddingHorizontal: 8, paddingVertical: 4 },
+  legend: { position: 'absolute', left: 12, bottom: 12, gap: 3, backgroundColor: tc('rgba(255,255,255,0.94)'), borderWidth: 1, borderColor: tc('#E1E7D9'), borderRadius: 6, padding: 8 },
+  panel: { marginTop: 16, backgroundColor: G.sage, borderWidth: 1, borderColor: tc('#E0E7D4'), borderRadius: 12, padding: 16 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: G.mint, borderWidth: 3, borderColor: tc('rgba(255,255,255,0.6)'), alignItems: 'center', justifyContent: 'center' },
+  bigAvatar: { width: 55, height: 55, borderRadius: 28, marginTop: 10, backgroundColor: G.mint, borderWidth: 3, borderColor: tc('rgba(255,255,255,0.19)'), alignItems: 'center', justifyContent: 'center' },
+  editBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: tc('#fff'), borderWidth: 1, borderColor: tc('#DEE5D5'), alignItems: 'center', justifyContent: 'center' },
+  input: { height: 45.5, backgroundColor: tc('#F8FAF4'), borderWidth: 1, borderColor: tc('#DEE5D3'), borderRadius: 6, paddingHorizontal: 12, marginTop: 7, fontFamily: F.regular, fontSize: 13, color: G.text },
+  notice: { flexDirection: 'row', gap: 15, backgroundColor: tc('#EFF4E9'), borderRadius: 9, padding: 18, marginTop: 20 },
   card: { backgroundColor: G.surface, borderWidth: 1, borderColor: G.border, borderRadius: 12, padding: 14, marginTop: 12 },
-  menu: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EDF1E5' },
+  menu: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: tc('#EDF1E5') },
   menuIcon: { width: 30, height: 30, borderRadius: 8, backgroundColor: G.sageSoft, alignItems: 'center', justifyContent: 'center' },
-});
+}));

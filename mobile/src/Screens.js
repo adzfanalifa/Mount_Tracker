@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Image, TouchableOpacity, TextInput, StyleSheet, Alert } from 'react-native';
-import { G, F } from './theme';
+import { G, F, tc, themed } from './theme';
 import { useApp } from './store';
 import { api } from './api';
 import { T, Icon, Eyebrow, Screen, OutlineButton } from './ui';
@@ -60,11 +60,11 @@ export function Maps() {
             <View style={{ flex: 1 }}>
               <Eyebrow s={6} ls={1.1}>{activeTrip ? 'PETA GPS · PENDAKIAN AKTIF' : 'PETA GPS'}</Eyebrow>
               <T f="serif" s={22} lh={30} c={G.text2} style={{ marginTop: 6 }}>{trailName || m.name}</T>
-              <T s={9} lh={13.5} c="#94A085">
+              <T s={9} lh={13.5} c={tc('#94A085')}>
                 {checkpoints.length ? `${checkpoints.length} pos` : 'Lokasi puncak'}{activeTrip ? ` · ${activeTrip.trackPoints().length} titik GPS` : ''}
               </T>
             </View>
-            {trip && <View style={s.badge}><T s={8} lh={12} c="#53703E">{activeTrip ? 'Aktif' : 'Direncanakan'}</T></View>}
+            {trip && <View style={s.badge}><T s={8} lh={12} c={tc('#53703E')}>{activeTrip ? 'Aktif' : 'Direncanakan'}</T></View>}
           </View>
           <TrailMap
             style={{ height: 260, borderRadius: 10, marginTop: 12 }}
@@ -75,10 +75,10 @@ export function Maps() {
             showUser={!!activeTrip}
           />
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
-            {[['Jalur rencana', G.fern, 'dash'], ['Jejak GPS', G.gold, 'line'], ['Pos selesai', '#6E9B4F', 'dot'], ['Pos berikutnya', G.danger, 'dot']].map(([l, c, k]) => (
+            {[['Jalur rencana', G.fern, 'dash'], ['Jejak GPS', G.gold, 'line'], ['Pos selesai', tc('#6E9B4F'), 'dot'], ['Pos berikutnya', G.danger, 'dot']].map(([l, c, k]) => (
               <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <View style={k === 'dot' ? { width: 7, height: 7, borderRadius: 4, backgroundColor: c } : { width: 14, height: 3, borderRadius: 2, backgroundColor: c, opacity: k === 'dash' ? 0.7 : 1 }} />
-                <T s={8} c="#8F9E80">{l}</T>
+                <T s={8} c={tc('#8F9E80')}>{l}</T>
               </View>
             ))}
           </View>
@@ -111,10 +111,10 @@ export function Health() {
       {activeTrip ? (
         <OutlineButton icon="pulse" label={busy ? 'Mengukur...' : 'Ukur Sekarang'} onPress={busy ? undefined : measure} style={{ marginTop: 12, opacity: busy ? 0.6 : 1 }} />
       ) : (
-        <T s={9} lh={14} c="#9BA58E" style={{ marginTop: 10 }}>Pengukuran otomatis berjalan saat pendakian aktif.</T>
+        <T s={9} lh={14} c={tc('#9BA58E')} style={{ marginTop: 10 }}>Pengukuran otomatis berjalan saat pendakian aktif.</T>
       )}
       {health && health.error ? <T s={9} lh={14} c={G.gold} style={{ marginTop: 8 }}>Server: {health.error}</T> : null}
-      {health && health.steps != null ? <T s={9} lh={14} c="#9BA58E" style={{ marginTop: 6 }}>Pedometer: {health.steps} langkah sejak pendakian dimulai</T> : null}
+      {health && health.steps != null ? <T s={9} lh={14} c={tc('#9BA58E')} style={{ marginTop: 6 }}>Pedometer: {health.steps} langkah sejak pendakian dimulai</T> : null}
       <WeatherCard mountain={m} />
     </Screen>
   );
@@ -148,7 +148,7 @@ export function Mount({ navigation }) {
       <Eyebrow s={6} ls={1.1}>TEMUKAN PETUALANGAN BERIKUTNYA</Eyebrow>
       <T f="serif" s={30} lh={45} c={G.text2} style={{ marginVertical: 10 }}>Direktori Gunung</T>
       <View style={s.search}>
-        <TextInput value={q} onChangeText={setQ} placeholder="Cari nama gunung..." placeholderTextColor="#A5AF98" style={s.input} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Cari nama gunung..." placeholderTextColor={tc('#A5AF98')} style={s.input} />
       </View>
       {list.map((m) => {
         const isCurrent = current && String(current.mountain.id) === String(m.id);
@@ -156,18 +156,18 @@ export function Mount({ navigation }) {
           <TouchableOpacity key={m.id} style={s.row} onPress={() => open(m, isCurrent)}>
             {m.imageUrl
               ? <Image source={{ uri: m.imageUrl }} style={s.thumb} />
-              : <Icon name="mountain" size={20} color="#78946B" />}
+              : <Icon name="mountain" size={20} color={tc('#78946B')} />}
             <View style={{ flex: 1 }}>
               <T f="bold" s={13} c={G.text2}>{m.name}</T>
-              <T s={10} lh={15} c="#94A086" style={{ marginTop: 5 }}>
+              <T s={10} lh={15} c={tc('#94A086')} style={{ marginTop: 5 }}>
                 {mountainInfo(m).short} · {decimal(m.elevationMdpl, 0)} mdpl
               </T>
             </View>
-            <T s={9} lh={13.5} c={isCurrent ? G.fern : '#8C9D78'}>{isCurrent ? (activeTrip ? 'Aktif' : 'Direncanakan') : 'Jelajahi'}</T>
+            <T s={9} lh={13.5} c={isCurrent ? G.fern : tc('#8C9D78')}>{isCurrent ? (activeTrip ? 'Aktif' : 'Direncanakan') : 'Jelajahi'}</T>
           </TouchableOpacity>
         );
       })}
-      {list.length === 0 && <T s={12} lh={21.6} c="#8D9987" style={{ marginTop: 16 }}>Tidak ada gunung yang ditemukan.</T>}
+      {list.length === 0 && <T s={12} lh={21.6} c={tc('#8D9987')} style={{ marginTop: 16 }}>Tidak ada gunung yang ditemukan.</T>}
       {mountainsState && mountainsState.error ? (
         <T s={9} lh={14} c={G.gold} style={{ marginTop: 14 }}>Daftar dari data cadangan. Server: {mountainsState.error}. Tarik ke bawah untuk mencoba lagi.</T>
       ) : null}
@@ -175,11 +175,11 @@ export function Mount({ navigation }) {
   );
 }
 
-const s = StyleSheet.create({
-  gpsCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E0E7D5', borderRadius: 12, padding: 16 },
-  badge: { backgroundColor: '#EEF4E2', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 },
-  search: { borderWidth: 1, borderColor: '#D9E1D0', borderRadius: 7, paddingHorizontal: 12, marginVertical: 10 },
+const s = themed(() => ({
+  gpsCard: { backgroundColor: tc('#fff'), borderWidth: 1, borderColor: tc('#E0E7D5'), borderRadius: 12, padding: 16 },
+  badge: { backgroundColor: tc('#EEF4E2'), borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 },
+  search: { borderWidth: 1, borderColor: tc('#D9E1D0'), borderRadius: 7, paddingHorizontal: 12, marginVertical: 10 },
   input: { height: 45.5, fontFamily: F.regular, fontSize: 13, color: G.text2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: '#E6ECDE' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: tc('#E6ECDE') },
   thumb: { width: 40, height: 40, borderRadius: 8, backgroundColor: G.sageSoft },
-});
+}));

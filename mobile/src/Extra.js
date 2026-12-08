@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet, Alert, Linking, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { C, G, F } from './theme';
+import { C, G, F, tc, themed } from './theme';
 import { useApp } from './store';
 import { dateUtil } from './models';
 import { diagnoseLocation, checkNetwork, requestPermission } from './location';
@@ -15,8 +15,8 @@ export const Screen = ({ children }) => (
 export const Card = ({ children, style }) => <View style={[x.card, style]}>{children}</View>;
 // Tombol: warna abu-abu lama (#555) ditampilkan sebagai tombol garis ala desain.
 export const Btn = ({ t, onPress, color = G.primary, style, disabled }) => {
-  const outline = color === '#555';
-  const bg = outline ? 'rgba(246,248,239,0.5)' : color === C.accent ? G.primary : color;
+  const outline = color === tc('#555');
+  const bg = outline ? tc('rgba(246,248,239,0.5)') : color === C.accent ? G.primary : color;
   return (
     <TouchableOpacity disabled={disabled} onPress={onPress} style={[x.btn, outline ? x.btnOutline : { backgroundColor: bg }, { opacity: disabled ? 0.5 : 1 }, style]}>
       <Text style={[x.btnT, outline && { color: G.fernDark }]}>{t}</Text>
@@ -26,12 +26,12 @@ export const Btn = ({ t, onPress, color = G.primary, style, disabled }) => {
 export const Field = ({ label, style, ...props }) => (
   <View style={{ marginTop: 14 }}>
     <Text style={x.label}>{label}</Text>
-    <TextInput placeholderTextColor="#B3BCA8" style={[x.input, style]} autoCapitalize="none" {...props} />
+    <TextInput placeholderTextColor={tc('#B3BCA8')} style={[x.input, style]} autoCapitalize="none" {...props} />
   </View>
 );
 export const Chip = ({ t, on, onPress }) => (
   <TouchableOpacity onPress={onPress} style={[x.chip, on && x.chipOn]}>
-    <Text style={[x.chipT, on && { color: '#53703E', fontFamily: F.medium }]}>{t}</Text>
+    <Text style={[x.chipT, on && { color: tc('#53703E'), fontFamily: F.medium }]}>{t}</Text>
   </TouchableOpacity>
 );
 const Stepper = ({ label, value, setValue, min = 1, max = 99 }) => (
@@ -102,7 +102,7 @@ export function PlanHike({ navigation, route }) {
   return (
     <Screen>
       <Text style={x.eyebrow}>RENCANAKAN LANGKAH</Text>
-      <Text style={x.title}>Rencana pendakian<Text style={{ color: '#8BA56A' }}>.</Text></Text>
+      <Text style={x.title}>Rencana pendakian<Text style={{ color: tc('#8BA56A') }}>.</Text></Text>
       <Text style={[x.h2, { marginTop: 18 }]}>Gunung</Text>
       <View style={x.wrap}>{mountains.map((m) => <Chip key={m.id} t={m.name} on={String(m.id) === String(mountain.id)} onPress={() => pick(m)} />)}</View>
       <Text style={[x.h2, { marginTop: 14 }]}>Jalur</Text>
@@ -202,13 +202,13 @@ export function Emergency({ navigation }) {
     return (
       <Screen>
         <View style={{ alignItems: 'center', marginTop: 20 }}>
-          <View style={x.sosRing}><View style={x.sosCircle}>{phase === 'sending' ? <ActivityIndicator color="#fff" size="large" /> : <Text style={x.sosNum}>{sec}</Text>}</View></View>
+          <View style={x.sosRing}><View style={x.sosCircle}>{phase === 'sending' ? <ActivityIndicator color={tc('#fff')} size="large" /> : <Text style={x.sosNum}>{sec}</Text>}</View></View>
           <Text style={[x.h2, { marginTop: 14 }]}>{phase === 'sending' ? 'Mencatat lokasi dan SOS...' : 'SOS dicatat dalam beberapa detik'}</Text>
           <Text style={x.mute}>Tekan Batal jika tertekan tidak sengaja.</Text>
         </View>
         <View style={[x.wrap, { marginTop: 20 }]}>{TYPES.map(([k, l]) => <Chip key={k} t={l} on={k === type} onPress={() => setType(k)} />)}</View>
         <Field label="Pesan (opsional)" value={message} onChangeText={setMessage} multiline style={{ height: 70, textAlignVertical: 'top' }} />
-        <Btn t="Batal" color="#555" onPress={() => navigation.goBack()} disabled={phase === 'sending'} style={{ marginTop: 16 }} />
+        <Btn t="Batal" color={tc('#555')} onPress={() => navigation.goBack()} disabled={phase === 'sending'} style={{ marginTop: 16 }} />
         <Btn t="Kirim sekarang" color={G.danger} onPress={send} disabled={phase === 'sending'} style={{ marginTop: 10 }} />
       </Screen>
     );
@@ -217,7 +217,7 @@ export function Emergency({ navigation }) {
   const loc = event.location;
   return (
     <Screen>
-      <Card style={{ borderColor: '#E3C4B8', backgroundColor: '#FBF4F1' }}>
+      <Card style={{ borderColor: tc('#E3C4B8'), backgroundColor: tc('#FBF4F1') }}>
         <Text style={[x.h2, { color: C.red }]}>SOS tercatat · {TYPE_LABEL[event.type]}</Text>
         <Text style={x.mute}>{fmtDateTime(event.triggeredAt)}</Text>
         <Text style={[x.b, { marginTop: 8 }]}>Lokasi: {loc.toString()}</Text>
@@ -236,7 +236,7 @@ export function Emergency({ navigation }) {
       {contact ? <Btn t={`Telepon ${contact.name}`} color={G.fern} onPress={() => call(contact.phone)} style={{ marginTop: 12 }} />
         : <Text style={[x.mute, { marginTop: 12 }]}>Belum ada kontak darurat.</Text>}
       <Btn t="Telepon Basarnas 115" color={G.danger} onPress={() => call('115')} style={{ marginTop: 10 }} />
-      <Btn t="Situasi sudah aman" color="#555" style={{ marginTop: 10 }} onPress={() => { resolveEmergency(event, 'resolved'); navigation.goBack(); }} />
+      <Btn t="Situasi sudah aman" color={tc('#555')} style={{ marginTop: 10 }} onPress={() => { resolveEmergency(event, 'resolved'); navigation.goBack(); }} />
     </Screen>
   );
 }
@@ -283,7 +283,7 @@ export function SystemStatus() {
         </Card>
       ))}
       {res && res.permission !== 'granted' && <Btn t="Izinkan Akses Lokasi" onPress={grant} style={{ marginTop: 10 }} />}
-      <Btn t={busy ? 'Memeriksa...' : 'Jalankan Ulang Cek'} onPress={run} disabled={busy} color="#555" style={{ marginTop: 10 }} />
+      <Btn t={busy ? 'Memeriksa...' : 'Jalankan Ulang Cek'} onPress={run} disabled={busy} color={tc('#555')} style={{ marginTop: 10 }} />
       {activeTrip && (
         <Card style={{ marginTop: 14 }}>
           <Text style={x.b}>Pendakian aktif: {activeTrip.trailName}</Text>
@@ -306,16 +306,16 @@ export function SystemStatus() {
   );
 }
 
-export const x = StyleSheet.create({
+export const x = themed(() => ({
   card: { backgroundColor: G.surface, borderWidth: 1, borderColor: G.border, borderRadius: 12, padding: 14, marginTop: 12 },
   btn: { borderRadius: 7, height: 45.5, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  btnOutline: { borderWidth: 1, borderColor: '#C7D5B6', backgroundColor: 'rgba(246,248,239,0.5)', height: 42.5 },
-  btnT: { color: '#fff', fontFamily: F.medium, fontSize: 13 },
-  label: { color: '#829274', fontFamily: F.regular, fontSize: 10, marginBottom: 7 },
-  input: { backgroundColor: '#F8FAF4', borderWidth: 1, borderColor: '#DEE5D3', color: G.text, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 11, fontFamily: F.regular, fontSize: 13 },
-  chip: { borderWidth: 1, borderColor: '#E0E7D5', backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 6, marginRight: 8, marginBottom: 8 },
-  chipOn: { backgroundColor: '#EEF4E2', borderColor: '#D3DFC2' },
-  chipT: { color: '#7D8A70', fontFamily: F.regular, fontSize: 11 },
+  btnOutline: { borderWidth: 1, borderColor: tc('#C7D5B6'), backgroundColor: tc('rgba(246,248,239,0.5)'), height: 42.5 },
+  btnT: { color: tc('#fff'), fontFamily: F.medium, fontSize: 13 },
+  label: { color: tc('#829274'), fontFamily: F.regular, fontSize: 10, marginBottom: 7 },
+  input: { backgroundColor: tc('#F8FAF4'), borderWidth: 1, borderColor: tc('#DEE5D3'), color: G.text, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 11, fontFamily: F.regular, fontSize: 13 },
+  chip: { borderWidth: 1, borderColor: tc('#E0E7D5'), backgroundColor: tc('#fff'), paddingHorizontal: 12, paddingVertical: 8, borderRadius: 6, marginRight: 8, marginBottom: 8 },
+  chipOn: { backgroundColor: tc('#EEF4E2'), borderColor: tc('#D3DFC2') },
+  chipT: { color: tc('#7D8A70'), fontFamily: F.regular, fontSize: 11 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   contact: { flexDirection: 'row', alignItems: 'center' },
@@ -325,7 +325,7 @@ export const x = StyleSheet.create({
   b: { color: G.text2, fontFamily: F.medium, fontSize: 13 },
   body: { color: G.text2, fontFamily: F.regular, fontSize: 12, lineHeight: 18 },
   mute: { color: G.mute, fontFamily: F.regular, fontSize: 11, lineHeight: 16 },
-  sosRing: { width: 150, height: 150, borderRadius: 75, backgroundColor: '#F3E5DF', alignItems: 'center', justifyContent: 'center' },
+  sosRing: { width: 150, height: 150, borderRadius: 75, backgroundColor: tc('#F3E5DF'), alignItems: 'center', justifyContent: 'center' },
   sosCircle: { width: 116, height: 116, borderRadius: 58, backgroundColor: G.danger, alignItems: 'center', justifyContent: 'center' },
-  sosNum: { color: '#fff', fontSize: 52, fontFamily: F.semi },
-});
+  sosNum: { color: tc('#fff'), fontSize: 52, fontFamily: F.semi },
+}));
