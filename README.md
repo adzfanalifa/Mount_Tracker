@@ -248,6 +248,8 @@ Saat pendakian aktif, ketuk pos untuk mencatat jam sampai. Backend lalu menghitu
 - Default mengikuti pengaturan HP.
 - Bisa diganti manual lewat ikon ☀/☾ di pojok kanan atas, atau Profil → Tampilan (Ikuti sistem / Terang / Gelap).
 - Pilihan disimpan di AsyncStorage.
+- Mode terang memakai warna asli desain Forest Green. Mode gelap dibuat otomatis dari palet yang sama (`tc()` dan `themed()` di `mobile/src/theme.js`); bar navigasi bawah dan kartu foto tidak ikut berubah.
+- Saat menambah warna baru di layar, bungkus dengan `tc('#hex')` dan buat style dengan `themed(() => ({ ... }))` agar ikut mode gelap.
 
 ### Kesehatan otomatis
 
