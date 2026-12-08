@@ -8,13 +8,14 @@ import { useSafeAreaInsets, SafeAreaProvider } from 'react-native-safe-area-cont
 import { useFonts } from 'expo-font';
 import * as DM from '@expo-google-fonts/dm-sans';
 import * as NT from '@expo-google-fonts/neuton';
-import { ThemeProvider, useTheme, G, F, tc, themed } from './src/theme';
+import { ThemeProvider, useTheme, G, F } from './src/theme';
 import { Login, Register, Forgot, Reset } from './src/Auth';
 import { Home, Maps, Health, Starterpack, Mount } from './src/Screens';
 import { AppProvider, useApp } from './src/store';
 import { PlanHike, Contacts, Emergency, SystemStatus } from './src/Extra';
 import { History, HistoryDetail, Profile } from './src/HistoryProfile';
 import { Guide, TestStatus, DataUpdate } from './src/More';
+import { Chatbot, ChatFab } from './src/Chatbot';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -68,15 +69,20 @@ function ForestTabBar({ state, navigation }) {
   );
 }
 
-function Tabs() {
+function Tabs({ navigation }) {
+  const insets = useSafeAreaInsets();
   return (
-    <Tab.Navigator tabBar={(p) => <ForestTabBar {...p} />} screenOptions={{ headerShown: false }}>
-      <Tab.Screen name="Home" component={Home} />
-      <Tab.Screen name="Maps" component={Maps} />
-      <Tab.Screen name="Health" component={Health} />
-      <Tab.Screen name="Starterpack" component={Starterpack} />
-      <Tab.Screen name="Mount" component={Mount} />
-    </Tab.Navigator>
+    <View style={{ flex: 1 }}>
+      <Tab.Navigator tabBar={(p) => <ForestTabBar {...p} />} screenOptions={{ headerShown: false }}>
+        <Tab.Screen name="Home" component={Home} />
+        <Tab.Screen name="Maps" component={Maps} />
+        <Tab.Screen name="Health" component={Health} />
+        <Tab.Screen name="Starterpack" component={Starterpack} />
+        <Tab.Screen name="Mount" component={Mount} />
+      </Tab.Navigator>
+      {/* tombol Asisten Pendakian (chat bot AI) di atas menu bawah */}
+      <ChatFab bottom={69 + insets.bottom + 16} onPress={() => navigation.navigate('Chatbot')} />
+    </View>
   );
 }
 
@@ -84,8 +90,6 @@ function Root() {
   const { colors, scheme } = useTheme();
   const { booting, user, sessionExpired, clearSessionExpired } = useApp();
   const shown = useRef(false);
-  // Saat tema berganti, navigasi digambar ulang (key={scheme}) dengan posisi layar yang sama.
-  const navState = useRef(undefined);
 
   // Token kedaluwarsa (401) -> kembali ke Login.
   useEffect(() => {
@@ -112,7 +116,7 @@ function Root() {
   });
 
   return (
-    <NavigationContainer key={scheme} ref={navRef} theme={navTheme} initialState={navState.current} onStateChange={(st) => { navState.current = st; }}>
+    <NavigationContainer ref={navRef} theme={navTheme}>
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.bg} />
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: G.bg } }} initialRouteName={user ? 'Main' : 'Login'}>
         <Stack.Screen name="Login" component={Login} />
@@ -130,6 +134,7 @@ function Root() {
         <Stack.Screen name="Guide" component={Guide} options={hdr('Pusat Bantuan')} />
         <Stack.Screen name="TestStatus" component={TestStatus} options={hdr('Status Pengujian')} />
         <Stack.Screen name="DataUpdate" component={DataUpdate} options={hdr('Pembaruan Data')} />
+        <Stack.Screen name="Chatbot" component={Chatbot} />
       </Stack.Navigator>
     </NavigationContainer>
   );
@@ -149,10 +154,10 @@ export default function App() {
   );
 }
 
-const tb = themed(() => ({
-  bar: { flexDirection: 'row', backgroundColor: tc('rgba(24,62,46,0.96)'), paddingHorizontal: 8 },
+const tb = StyleSheet.create({
+  bar: { flexDirection: 'row', backgroundColor: 'rgba(24,62,46,0.96)', paddingHorizontal: 8 },
   item: { flex: 1, alignItems: 'center', paddingTop: 13, paddingHorizontal: 2, gap: 6 },
-  itemOn: { backgroundColor: tc('rgba(255,255,255,0.05)'), borderTopWidth: 2, borderTopColor: G.navLine, paddingTop: 11 },
+  itemOn: { backgroundColor: 'rgba(255,255,255,0.05)', borderTopWidth: 2, borderTopColor: G.navLine, paddingTop: 11 },
   icon: { width: 19, height: 19, resizeMode: 'contain' },
   label: { fontSize: 7, lineHeight: 10.5, maxWidth: 72 },
-}));
+});
