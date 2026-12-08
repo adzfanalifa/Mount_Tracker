@@ -212,7 +212,7 @@ TXT;
             $detail = is_array($json) ? ($json['error']['message'] ?? $json['message'] ?? '') : '';
             error_log("[mount-tracker] AI $status: " . mb_substr((string) $raw, 0, 500));
             $msg = match (true) {
-                $status === 401 || $status === 403 => 'API key AI salah atau tidak punya akses. Periksa AI_API_KEY di .env.',
+                $status === 401 || $status === 403 => 'API key AI ditolak penyedia AI. Periksa AI_API_KEY di .env.' . ($detail ? " Alasan: $detail" : ''),
                 $status === 404 => 'Model AI tidak ditemukan. Periksa AI_MODEL di .env.',
                 $status === 429 => 'Kuota atau batas permintaan AI habis. Coba lagi beberapa saat.',
                 default => 'Layanan AI sedang bermasalah' . ($detail ? ": $detail" : " (status $status)"),
